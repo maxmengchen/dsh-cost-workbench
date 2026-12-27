@@ -1,8 +1,18 @@
 # 费用工作台（dsh-cost-workbench）
 
+[![CI](https://github.com/maxmengchen/dsh-cost-workbench/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/maxmengchen/dsh-cost-workbench/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.15-339933?logo=node.js&logoColor=white)](#开发与测试)
+
 一个 DeepSeek Harness（DSH）插件：只读本机会话日志，把**所有会话的估算费用、每个会话的费用明细、工具 / 插件的费用归因和优化建议**摆在一个工作台页面里。
 
 > 费用是**根据日志里的 token 用量 × 单价表算出来的估算值**，不是账单；第三方渠道的实际扣费可能不同，详见下文“费用口径”。
+
+> **English in short** — dsh-cost-workbench is a local-only DeepSeek Harness (DSH) plugin. It reads your own session logs, estimates every session's cost from a built-in DeepSeek price table (or your own `overrides`), attributes cost to tools, tracks free models and the money they save, and turns the numbers into ranked suggestions with one-click fixes. Nothing is uploaded and session files are never modified. The UI ships in 10 languages (简体中文, 繁體中文, English, 日本語, 한국어, Deutsch, Français, Español, Português, Русский). The full documentation below is in Chinese.
+
+## 目录
+
+[界面预览](#界面预览) · [功能](#功能) · [安装与卸载](#安装与卸载) · [自定义单价](#自定义单价dshcost-workbenchjson) · [内置参考价](#内置参考价单位元--百万-token谷价-峰价) · [费用口径与局限](#费用口径与局限) · [优化建议规则](#优化建议规则) · [本机接口](#本机接口) · [隐私](#隐私) · [开发与测试](#开发与测试) · [已知限制](#已知限制)
 
 ## 界面预览
 
@@ -79,13 +89,13 @@ dsh plugin --profile desktop add link:C:/Users/<you>/Documents/deepseek-harness/
 
 ```bash
 npm pack
-# 生成 dsh-cost-workbench-0.2.1.tgz
+# 生成 dsh-cost-workbench-0.3.6.tgz（版本号以 npm pack 的输出为准）
 ```
 
 把 tgz 拷到目标机器，然后：
 
 ```bash
-dsh plugin --profile desktop add file:C:/path/to/dsh-cost-workbench-0.2.1.tgz
+dsh plugin --profile desktop add file:C:/path/to/dsh-cost-workbench-0.3.6.tgz
 ```
 
 - 装完后不依赖本仓库目录，删掉 tgz 也没关系；升级时重新打包再 `add file:…` 覆盖即可。
@@ -279,11 +289,14 @@ node scripts/install.mjs --uninstall                    # 离线脚本方式（�
 
 ## 开发与测试
 
-需要 Node.js ≥ 22.15（用到内置 zstd 解压）。
+需要 Node.js ≥ 22.15（用到内置 zstd 解压），没有第三方依赖，不需要 `npm install`。
 
 ```bash
 npm test          # node --test test/*.test.js
 ```
+
+- 持续集成：`.github/workflows/ci.yml` 在每次 push 到 `main` 和每个 PR 上用 Node.js 22 在 Ubuntu 与 Windows 上运行 `npm test`。
+- 问题反馈与功能建议：到 [GitHub Issues](https://github.com/maxmengchen/dsh-cost-workbench/issues) 提交；贴日志或截图前请先去掉会话标题、路径里的个人信息。
 
 - `lib/pricing.js`：usage 归一化、峰谷判断、覆盖价解析、计价器。
 - `lib/analyze.js`：`foldSession`（事件 → 会话费用画像）、`buildOverview`（汇总）、`buildSuggestions`（优化建议）。

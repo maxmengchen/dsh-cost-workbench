@@ -1,5 +1,13 @@
 # 更新日志
 
+## 0.3.6（2026-12-27）
+
+仓库与文档优化，插件功能无变化：
+
+- **持续集成**：新增 `.github/workflows/ci.yml`，每次 push 到 `main` 与每个 PR 时用 Node.js 22 在 Ubuntu 和 Windows 上运行 `npm test`（无第三方依赖，不需要安装步骤）；README 顶部加 CI 状态徽章。
+- **包元数据**：`package.json` 补上 `repository`、`bugs`、`homepage`，关键词补充 `deepseek`、`cost-tracking`、`dashboard`、`i18n`；`.gitignore` 忽略 `*.tgz`（`npm pack` 的产物）。
+- **README**：顶部新增 License / Node.js 徽章、一段英文简介（英文读者可快速了解项目，完整文档仍为中文）与「目录」；离线安装包示例的版本号从 `0.2.1` 更新为 `0.3.6`；「开发与测试」补充 CI 说明与 GitHub Issues 反馈入口。
+
 ## 0.3.5（2026-12-27）
 
 - **「按实际单价写入配置」的片段改用模型对应的内置参考价**：之前无论什么模型，片段里都是写死的 `{ "hit": 0.02, "miss": 1, "out": 4 }`（只等于 DeepSeek Flash 的谷价）。现在按模型名匹配内置价目表：DeepSeek Flash 写入 `{ "hit": [0.02, 0.04], "miss": [1, 2], "out": [4, 8] }`，DeepSeek Pro 写入 `{ "hit": [0.15, 0.3], "miss": [4.5, 9], "out": [13.5, 27] }`（`[谷价, 峰价]`，与 README 的「内置参考价」表一致，可直接粘贴使用）；不在内置价目表里的未定价模型没有参考价可填，仍给一组示例数字供改成实际单价。

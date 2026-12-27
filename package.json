@@ -1,6 +1,6 @@
 {
   "name": "dsh-cost-workbench",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "description": "费用工作台 — 查看 DSH 所有会话的估算费用、单会话明细、工具/插件费用归因与优化建议 / Cost workbench for DeepSeek Harness: per-session cost, tool attribution and optimization tips from local session logs.",
   "type": "module",
   "icon": "icon.svg",
@@ -51,7 +51,19 @@
     "cost",
     "usage",
     "workbench",
-    "tokens"
+    "tokens",
+    "deepseek",
+    "cost-tracking",
+    "dashboard",
+    "i18n"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/maxmengchen/dsh-cost-workbench.git"
+  },
+  "bugs": {
+    "url": "https://github.com/maxmengchen/dsh-cost-workbench/issues"
+  },
+  "homepage": "https://github.com/maxmengchen/dsh-cost-workbench#readme",
   "license": "MIT"
 }
