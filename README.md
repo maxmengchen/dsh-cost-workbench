@@ -27,20 +27,110 @@
 
 ## 安装与卸载
 
-本仓库是一个标准的 DSH 插件包（`package.json` 的 `dsh.bundle.patch` 指向 `cordis.patch.yml`，客户端为 `client.js`，无需构建）。
+本仓库是一个标准的 DSH 插件包（`package.json` 的 `dsh.bundle.patch` 指向 `cordis.patch.yml`，客户端为 `client.js`，无需构建）。下面几种方式任选其一，**装完都要完全退出并重新打开 DSH 桌面版才生效**。
 
-- **在 DSH 桌面版里**：在 profile 的依赖里加入本插件目录并挂到 `dsh.profile.bundles`，例如桌面版 profile（`~/.dsh/profiles/desktop`）：
+> `dsh plugin --profile <名字> add <来源>` 是 DSH 自带的安装命令，会自动改 profile 的依赖、`dsh.profile.bundles`、锁文件并安装 `node_modules`。桌面版的 profile 由桌面版独占管理，**运行前请先完全退出桌面版**（不是关窗口，是退出进程）。`--profile` 换成 `web` / `tui` 等就是装到别的 profile。
 
-  ```jsonc
-  // package.json
-  "dependencies": {
-    "dsh-cost-workbench": "link:C:/Users/<you>/Documents/deepseek-harness/default-workspace/dsh-cost-workbench"
-  },
-  "dsh": { "profile": { "bundles": [ "…", "dsh-cost-workbench" ] } }
-  ```
+### 方式一：从 GitHub 一条命令安装（推荐）
 
-  再让 `node_modules/dsh-cost-workbench` 指向本目录（`link:` 依赖会创建 junction / 符号链接），并在 `pnpm-lock.yaml` 的 importer 里补上对应的 `link:` 条目，或直接用你环境里可用的 `dsh plugin add` 命令安装。**改完 profile 后重启 DSH 桌面版生效。**
-- **卸载**：从 `dependencies`、`dsh.profile.bundles` 与锁文件里移除对应条目并删除 `node_modules/dsh-cost-workbench` 链接，重启即可。本插件不写任何全局状态，卸载后不残留数据。
+```bash
+dsh plugin --profile desktop add github:maxmengchen/dsh#cost-workbench
+```
+
+等价的写法（效果一样，哪个通用哪个）：
+
+```bash
+dsh plugin --profile desktop add git+https://github.com/maxmengchen/dsh.git#cost-workbench
+```
+
+- 需要本机装有 `git`，并且当前网络能 `git clone` 这个仓库。
+- 仓库的网页和 `…/archive/refs/heads/cost-workbench.tar.gz` 压缩包地址在本机网络下会返回 404，所以**不要**用 `https://github.com/…/archive/….tar.gz` 或 `codeload` 地址安装，用上面的 `github:` / `git+https://` 或下面的离线方式。
+- 升级：再执行一次同一条命令即可拉取 `cost-workbench` 分支最新提交；想锁定版本就写成 `github:maxmengchen/dsh#<commit>`。
+
+### 方式二：本地目录 `link:` 安装（改代码后重启即生效）
+
+已经克隆了本仓库时：
+
+```bash
+dsh plugin --profile desktop add link:C:/Users/<you>/Documents/deepseek-harness/default-workspace/dsh-cost-workbench
+```
+
+- `link:` 会在 profile 的 `node_modules` 里建一个指向本目录的链接（Windows 是 junction），适合改插件本身。
+- 官方 `dsh plugin remove` 卸载 `link:` 依赖时不会删这个链接；卸载后如果还在，手动删 `~/.dsh/profiles/desktop/node_modules/dsh-cost-workbench`，或用方式四的 `--uninstall`。
+
+### 方式三：离线安装包（tgz）
+
+在能访问本仓库的机器上，到本仓库目录打包：
+
+```bash
+npm pack
+# 生成 dsh-cost-workbench-0.2.0.tgz
+```
+
+把 tgz 拷到目标机器，然后：
+
+```bash
+dsh plugin --profile desktop add file:C:/path/to/dsh-cost-workbench-0.2.0.tgz
+```
+
+- 装完后不依赖本仓库目录，删掉 tgz 也没关系；升级时重新打包再 `add file:…` 覆盖即可。
+
+### 方式四：离线脚本（不依赖 pnpm、不联网）
+
+本仓库自带 `scripts/install.mjs`，只用 Node 自带模块直接改 profile 的 4 处：
+
+1. `package.json` 的 `dependencies` 加 `"dsh-cost-workbench": "link:<本目录>"`（已有键有序时按字母序插入）；
+2. `package.json` 的 `dsh.profile.bundles` 追加 `"dsh-cost-workbench"`；
+3. `pnpm-lock.yaml` 的 importer `.` 里补上 `dsh-cost-workbench` 条目（没有锁文件就跳过并提示）；
+4. `node_modules/dsh-cost-workbench` 建指向本目录的链接（Windows 用 junction，无需管理员权限）。
+
+```bash
+node scripts/install.mjs                     # 装进默认的 desktop profile（~/.dsh 或 $DSH_HOME）
+node scripts/install.mjs --profile web       # 装进别的 profile
+node scripts/install.mjs --dry-run           # 只预览会改什么，不动文件
+node scripts/install.mjs --uninstall         # 卸载：移除依赖、bundles 条目、锁条目和链接
+node scripts/install.mjs --dsh-home D:/dsh-data --profile desktop   # DSH 主目录不在默认位置时
+```
+
+- 也可以 `npm run profile:install` / `npm run profile:uninstall`（= `node scripts/install.mjs`，需要额外参数时直接调 `node`）。
+- 每次真正修改前，被改的文件都会备份成 `package.json.bak-cost-workbench-<时间>`、`pnpm-lock.yaml.bak-cost-workbench-<时间>`（和原文件同目录）；重复运行是幂等的，已经是目标状态就什么都不改。
+- 卸载同样会先备份；如果 `node_modules/dsh-cost-workbench` 是真实目录（比如 pnpm 安装的），脚本不会删它，只给出提示。
+- 脚本要在本仓库目录里运行（它链接的是本目录）；tgz 解压后的 `package/` 目录里也有这份脚本。
+- 同样要**先完全退出 DSH 桌面版**再运行。
+
+### 方式五：完全手动
+
+不想用命令行工具时，直接改 `~/.dsh/profiles/desktop`（示例路径，换成自己的）：
+
+```jsonc
+// package.json
+"dependencies": {
+  "dsh-cost-workbench": "link:C:/Users/<you>/Documents/deepseek-harness/default-workspace/dsh-cost-workbench"
+},
+"dsh": { "profile": { "bundles": [ "…", "dsh-cost-workbench" ] } }
+```
+
+再在 `pnpm-lock.yaml` 的 `importers` → `.` → `dependencies` 下补上（`version` 是相对 profile 目录的路径）：
+
+```yaml
+      dsh-cost-workbench:
+        specifier: link:C:/Users/<you>/Documents/deepseek-harness/default-workspace/dsh-cost-workbench
+        version: link:../../../Documents/deepseek-harness/default-workspace/dsh-cost-workbench
+```
+
+最后让 `node_modules/dsh-cost-workbench` 指向本目录：在 profile 的 `node_modules` 目录里执行 `mklink /J dsh-cost-workbench C:\…\dsh-cost-workbench`（cmd），或在 PowerShell 里 `New-Item -ItemType Junction -Path <链接路径> -Target <本目录>`。重启 DSH 桌面版生效。
+
+### 卸载
+
+```bash
+dsh plugin --profile desktop remove dsh-cost-workbench   # 官方方式
+node scripts/install.mjs --uninstall                    # 离线脚本方式（在本仓库目录里运行）
+```
+
+- 官方 `remove` 会移除 `dependencies`、`bundles` 和锁文件条目；`link:` 安装时 `node_modules/dsh-cost-workbench` 链接可能残留，确认已退出桌面版后手动删掉即可。
+- 手动安装的按上面的步骤反向删掉 4 处。
+- 本插件不写任何全局状态，卸载后不残留数据（`~/.dsh/cost-workbench.json` 是你自己的单价配置，不会被改动，不需要时自行删除）。
+
 
 插件配置（`cordis.patch.yml` 里的 `config`）都是可选的：
 

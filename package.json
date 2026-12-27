@@ -1,6 +1,6 @@
 {
   "name": "dsh-cost-workbench",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "费用工作台 — 查看 DSH 所有会话的估算费用、单会话明细、工具/插件费用归因与优化建议 / Cost workbench for DeepSeek Harness: per-session cost, tool attribution and optimization tips from local session logs.",
   "type": "module",
   "icon": "icon.svg",
@@ -15,6 +15,7 @@
     "index.js",
     "client.js",
     "lib",
+    "scripts/install.mjs",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
@@ -39,7 +40,9 @@
     "node": ">=22.15.0"
   },
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "profile:install": "node scripts/install.mjs",
+    "profile:uninstall": "node scripts/install.mjs --uninstall"
   },
   "keywords": [
     "dsh",

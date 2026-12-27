@@ -1,5 +1,12 @@
 # 更新日志
 
+## 0.2.0（2026-12-27）
+
+- 新增离线安装 / 卸载脚本 `scripts/install.mjs`（不依赖 pnpm、不联网）：直接改 profile 的 `package.json` 与 `pnpm-lock.yaml`，创建 / 删除 `node_modules/dsh-cost-workbench` 链接（Windows 用 junction），修改前自动备份为 `*.bak-cost-workbench-<时间>`；支持 `--profile`、`--dsh-home`、`--dry-run`、`--uninstall`，重复运行幂等。
+- 新增 `profile:install` / `profile:uninstall` npm 脚本，`files` 包含 `scripts/install.mjs`。
+- README「安装与卸载」改写为多种方式：GitHub 一条命令（`github:maxmengchen/dsh#cost-workbench` / `git+https://…`）、本地目录 `link:`、离线 tgz、离线脚本、完全手动。
+- 新增 `test/install.test.js`（19 个测试）。
+
 ## 0.1.0（2026-12-27）
 
 首个版本。
