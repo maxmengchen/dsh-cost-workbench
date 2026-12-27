@@ -351,7 +351,8 @@ test('createWorkbench：单价配置生效、配置变化清空缓存、坏配�
   assert.ok(ref)
   assert.deepEqual(ref.methods[0].action, { type: 'free', keys: ['a100million/deepseek-v4.1-flash-1017'] })
   assert.equal(ref.methods[0].cta, '设为免费')
-  assert.match(ref.methods[1].action.text, /"a100million\/deepseek-v4\.1-flash-1017": \{ "hit": 0\.02, "miss": 1, "out": 4 \}/)
+  assert.match(ref.methods[1].action.text, /"a100million\/deepseek-v4\.1-flash-1017": \{ "hit": \[0\.02, 0\.04\], "miss": \[1, 2\], "out": \[4, 8\] \}/)
+  assert.equal(ref.methods[1].action.preview, true)
   // 没有免费模型时，免费统计为 0
   assert.deepEqual(base1.freeModels, [])
   assert.equal(base1.totals.freeCalls, 0)

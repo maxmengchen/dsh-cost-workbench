@@ -592,6 +592,7 @@ test('建议：未定价模型最多列出用量前三，动作里的键不带�
   assert.deepEqual(s.methods[0].action.keys.slice().sort(), ['a/x', 'b/y', 'c/z', 'd/w'])
   assert.equal(s.methods[0].title, '确认免费后一键设为免费（4 个）') // {n} 已插值
   assert.match(s.methods[1].action.text, /"b\/y": \{ "hit": 0\.02, "miss": 1, "out": 4 \}/)
+  assert.equal(s.methods[1].action.preview, true) // 未定价模型没有参考价，给示例数字
   assert.doesNotMatch(s.methods[1].action.text, /b \/ y/)
   assert.match(s.methods[1].action.text, /"a\/x"/)
   assert.match(s.methods[1].text, /\/tmp\/cfg\.json/)
@@ -609,7 +610,14 @@ test('建议：第三方渠道按官方参考价估算的提醒（≥10% 才出�
   assert.doesNotMatch(s.detail, /deepseek \/ deepseek-v4\.1-pro/)
   assert.deepEqual(s.methods[0].action, { type: 'free', keys: ['acme/deepseek-v4.1-flash'] })
   assert.match(s.methods[0].title, /（1 个）$/) // {n} 已插值
-  assert.match(s.methods[1].action.text, /"acme\/deepseek-v4\.1-flash": \{ "hit": 0\.02, "miss": 1, "out": 4 \}/)
+  // 配置片段直接写入内置参考价（Flash 的 [谷价, 峰价]），和 README 的参考价表一致
+  assert.match(s.methods[1].action.text, /"acme\/deepseek-v4\.1-flash": \{ "hit": \[0\.02, 0\.04\], "miss": \[1, 2\], "out": \[4, 8\] \}/)
+  assert.equal(s.methods[1].action.preview, true)
+  // Pro 模型写入 Pro 的参考价，而不是 Flash 的数字
+  const pro = { key: 'acme / deepseek-v4.1-pro', provider: 'acme', model: 'deepseek-v4.1-pro', builtinCalls: 3, cost: 80, share: 0.8 }
+  const proSug = findKind(suggest({ models: [pro], totals: { cost: 100 } }), 'reference-pricing')
+  assert.ok(proSug)
+  assert.match(proSug.methods[1].action.text, /"acme\/deepseek-v4\.1-pro": \{ "hit": \[0\.15, 0\.3\], "miss": \[4\.5, 9\], "out": \[13\.5, 27\] \}/)
   // 占比不足 10% 不提醒
   const small = suggest({ models: [{ ...third, cost: 9, share: 0.09 }, { ...official, cost: 91, share: 0.91 }], totals: { cost: 100 } })
   assert.equal(kinds(small).includes('reference-pricing'), false)

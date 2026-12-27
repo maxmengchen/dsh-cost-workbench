@@ -13,7 +13,7 @@ window.__ModuleLoader__.load({
 
     const NS = 'dsh-cost-workbench'
     const API = '/dsh-cost-workbench'
-    const VERSION = '0.3.4'
+    const VERSION = '0.3.5'
 
     // 支持的语言（与 lib/i18n.js 的 LANGUAGES 保持一致）与各语言下侧栏入口的名称（与字典里的 app.nav 一致）。
     const LANGS = [
@@ -245,6 +245,8 @@ window.__ModuleLoader__.load({
       '.cw-method-title { font-size: 13px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }',
       '.cw-method-text { margin: 0; font-size: 13px; line-height: 1.6; color: var(--cw-text); opacity: 0.88; overflow-wrap: anywhere; white-space: pre-line; }',
       '.cw-method-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }',
+      '.cw-method-code { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--cw-panel-2); font-family: var(--cw-mono); font-size: 12px; line-height: 1.55; overflow-x: auto; white-space: pre; }',
+      '.cw-method-code + .cw-method-actions { margin-top: 2px; }',
       '.cw-tip-msg { font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }',
       '.cw-tip-msg.ok { color: var(--cw-good); }',
       '.cw-tip-msg.err { color: var(--cw-bad); }',
@@ -467,6 +469,7 @@ window.__ModuleLoader__.load({
               h('strong', { className: 'cw-method-title' }, m.title || '')
             ),
             m.text ? h('p', { className: 'cw-method-text' }, m.text) : null,
+            action && action.type === 'copy' && action.preview ? h('pre', { className: 'cw-method-code' }, action.text) : null,
             btn || note ? h('div', { className: 'cw-method-actions' }, btn, note) : null
           )
         })
