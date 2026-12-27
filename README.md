@@ -1,0 +1,163 @@
+# 费用工作台（dsh-cost-workbench）
+
+一个 DeepSeek Harness（DSH）插件：只读本机会话日志，把**所有会话的估算费用、每个会话的费用明细、工具 / 插件的费用归因和优化建议**摆在一个工作台页面里。
+
+> 费用是**根据日志里的 token 用量 × 单价表算出来的估算值**，不是账单；第三方渠道的实际扣费可能不同，详见下文“费用口径”。
+
+## 功能
+
+左侧栏「费用工作台」打开后分四个分区：
+
+- **总览**：估算总费用、会话数、模型调用次数、缓存命中率、工具调用与归因费用、未定价 token 占比；费用构成（工具归因 / 对话生成）；最近 14 天每日费用柱状图；模型费用 Top 8；最贵的会话 Top 5。
+- **会话**：全部会话列表，可按费用、最近更新、模型调用、Token 总数、工具调用排序，支持搜索标题 / 会话 ID / 工作区。点任意一行进入**单会话明细**：
+  - 该会话的费用、调用次数、缓存命中率、工具调用、Token 合计；
+  - 费用构成；
+  - 模型构成（每个模型 / 渠道的调用次数、Token、费用、未定价次数）；
+  - 工具 / 插件费用归因（调用次数、出错次数、归因费用）；
+  - 最贵的 30 个步骤（轮次、步骤、模型、token 拆分、涉及工具、单步费用）；
+  - 直接关联本会话的优化提示。
+- **工具与插件**：所有工具 / 插件按归因费用排序，展示调用次数、出错次数与失败率、平均耗时、涉及会话数、归因费用与占比；支持搜索。`mcp__` 开头的名称标为 MCP，其余标为“工具 / 插件”。
+- **优化建议**：按优先级（高 → 中 → 低 → 提示）再按涉及金额排序，可跳转到对应会话。
+
+其他行为：
+
+- 页面每 30 秒静默刷新一次（仅页面可见时）；宿主侧结果缓存 30 秒；点「重新扫描」会强制重新扫描有变化的会话并重算。
+- 只读取 `<DSH_HOME>/sessions/<workspace-slug>/<session-id>/session.v4.jsonl.zstd`，不写回任何会话文件。
+- 首次全量扫描需要几秒（约 184 个会话 / 154 MB 时约 5 秒），之后只重新解析文件大小或修改时间变化的会话。
+
+## 安装与卸载
+
+本仓库是一个标准的 DSH 插件包（`package.json` 的 `dsh.bundle.patch` 指向 `cordis.patch.yml`，客户端为 `client.js`，无需构建）。
+
+- **在 DSH 桌面版里**：在 profile 的依赖里加入本插件目录并挂到 `dsh.profile.bundles`，例如桌面版 profile（`~/.dsh/profiles/desktop`）：
+
+  ```jsonc
+  // package.json
+  "dependencies": {
+    "dsh-cost-workbench": "link:C:/Users/<you>/Documents/deepseek-harness/default-workspace/dsh-cost-workbench"
+  },
+  "dsh": { "profile": { "bundles": [ "…", "dsh-cost-workbench" ] } }
+  ```
+
+  再让 `node_modules/dsh-cost-workbench` 指向本目录（`link:` 依赖会创建 junction / 符号链接），并在 `pnpm-lock.yaml` 的 importer 里补上对应的 `link:` 条目，或直接用你环境里可用的 `dsh plugin add` 命令安装。**改完 profile 后重启 DSH 桌面版生效。**
+- **卸载**：从 `dependencies`、`dsh.profile.bundles` 与锁文件里移除对应条目并删除 `node_modules/dsh-cost-workbench` 链接，重启即可。本插件不写任何全局状态，卸载后不残留数据。
+
+插件配置（`cordis.patch.yml` 里的 `config`）都是可选的：
+
+| 字段 | 默认值 | 说明 |
+| --- | --- | --- |
+| `sessionsDir` | `<DSH_HOME>/sessions` | 会话日志目录 |
+| `configPath` | `<DSH_HOME>/cost-workbench.json` | 自定义单价文件 |
+| `ttlMs` | `30000` | 宿主缓存时间（毫秒） |
+
+`DSH_HOME` 未设置时默认是 `~/.dsh`。
+
+## 自定义单价：`~/.dsh/cost-workbench.json`
+
+文件可选；不存在时只用内置参考价。修改后回页面点「重新扫描」即可生效（不需要重启）。
+
+```json
+{
+  "overrides": {
+    "a100million/deepseek-v4.1-flash-free": "free",
+    "xiaohao100millionseek/deepseek-v4.1-flash-free": "free",
+    "freellmapi/nemotron-3-ultra-550b": "free",
+    "ali/deepseek-v4.1-flash-1017": { "hit": [0.05, 0.1], "miss": [1.5, 3], "out": [6, 12] },
+    "qiniuyun/*": { "hit": 0.1, "miss": 2, "out": 8 },
+    "*/deepseek-v4.1-flash": { "hit": 0.02, "miss": 1, "out": 4 },
+    "some-model": { "hit": 0.02, "miss": 1, "out": 4 },
+    "*": "free"
+  },
+  "holidays": ["2026-10-01", "2026-10-02"]
+}
+```
+
+- 键是 `provider/model`（就是页面“模型 / 渠道”里显示的 `a100million / deepseek-v4.1-flash-free` 去掉斜杠两侧空格）；**不带斜杠时只按模型名匹配**。
+- 匹配优先级：**精确的 `provider/model` > `provider/*` > `*/model` > 仅 `model` > `*`**。
+- 值可以是：
+  - `"free"`（或 `0`、`false`、`{ "free": true }`）：单价全为 0，调用算作已定价、费用 0；
+  - `{ "hit": …, "miss": …, "out": … }`：分别是缓存命中输入、未命中输入、输出的单价，单位 **元 / 百万 token**。每项可以是数字（峰谷同价），也可以是 `[谷价, 峰价]` 两元数组；省略的项按 0 计；
+  - 也接受别名 `cacheHit`、`cacheMiss`、`input`、`output`。
+- `holidays`：`YYYY-MM-DD` 日期数组（北京时间），列出的日期全天按谷价；周末始终按谷价。
+- 无效条目不会生效，会在页面顶部的“单价配置提示”里列出原因；整个文件不是合法 JSON 时继续用内置价并提示错误。
+- 没有匹配到任何单价、也不是内置的 DeepSeek Flash / Pro 模型 → 记为**未定价**：只统计 token，**不按 0 元计入费用**，并单独显示未定价次数与 token 占比。
+
+### 内置参考价（单位：元 / 百万 token，[谷价, 峰价]）
+
+| 模型族 | 缓存命中输入 | 未命中输入 | 输出 |
+| --- | --- | --- | --- |
+| DeepSeek Flash | 0.02 / 0.04 | 1 / 2 | 4 / 8 |
+| DeepSeek Pro | 0.15 / 0.3 | 4.5 / 9 | 13.5 / 27 |
+
+- 仅按**模型名**匹配：名字里含 `deepseek` 且含独立的 `flash` 或 `pro`（例如 `deepseek-v4.1-flash`、`deepseek-v4.1-pro`、`deepseek-v4.1-flash-free`），**不区分 provider**。所以第三方中转的 DeepSeek 模型也会按官方参考价估算——这时建议会提醒你核对，或在上面的文件里把它们设为 `"free"` / 实际单价。名字里只有 `deepseek` 而没有 `flash` / `pro` 的（如 `deepseek-chat`、`deepseek-reasoner`）算未定价，可在覆盖价里自己配。
+- 高峰时段：北京时间周一至周五 9:00–12:00、14:00–18:00；其余时段、周末与 `holidays` 为谷价。节假日不会自动识别，请自己写进 `holidays`。
+- 价格最后核对：2026-12-15。官方调价后请自行用 `overrides` 覆盖。
+
+## 费用口径与局限
+
+- **费用来源**：只统计会话里 `assistant/message` 事件附带的 `usage`。
+  - 未命中输入 = `inputTokens + cacheWriteTokens`，按“未命中输入”单价计；
+  - 缓存命中输入 = `cacheReadTokens`，按“命中输入”单价计；
+  - 输出 = `outputTokens`（已包含推理 token，不重复计算）；
+  - 全部按该事件的时间（北京时间）决定峰谷。
+- 标题生成、网页搜索等**单独的 LLM 请求**即使有独立计费也不在本插件统计内。
+- 没有 `usage` 字段或 usage 各项全为 0 的 `assistant/message` 记为“无 usage”，不产生费用；重试的失败尝试（`assistant/attempt` 失败、`llm/retry`）单独计数，不产生用量。
+- **工具 / 插件费用归因**：同一步（`turn + step`）里发起了工具调用时，这一步的模型费用按该步的 `tool/call` 数量**均摊**到工具名上；没有工具调用的步骤归入“对话生成”。这只是“哪一步、为了哪个工具花了钱”的归因，**不是工具自身的收费**（插件订阅费、MCP 服务费等不在日志里，看不到）。同一步多次调用同一工具时每次各得一份。
+- 工具耗时 = `tool/result` 与对应 `tool/call` 的时间差；重复的结果事件会被忽略。出错 = `tool/result` 的 `message.isError === true`。
+- 所有金额四舍五入到 6 位小数存储；页面显示两位小数（小于 1 元显示四位）。
+- 费用集中度、缓存优化金额等建议中的金额是估算或上界（如“未命中全命中最多可省”），不是承诺。
+
+## 优化建议规则
+
+| kind | 触发条件 | 严重度 |
+| --- | --- | --- |
+| `expensive-step` | 每个会话最贵的一步（≥ ¥0.2），再取全盘前三 | 单步 ≥ ¥5 高；≥ ¥1 中；其余低 |
+| `low-cache` | 模型输入 ≥ 200 万 token、缓存命中率 < 20%、未命中差价 ≥ ¥0.05，按差价取前三 | 差价 ≥ ¥5 高；≥ ¥0.5 中；其余低 |
+| `unpriced` | 存在未定价模型 | 提示 |
+| `reference-pricing` | 非 DeepSeek 官方渠道的 DeepSeek 模型按官方参考价估算，占估算费用 ≥ 10% | 提示 |
+| `concentration` | 最贵会话占 ≥ 20%，或前三占 ≥ 50% | 中 |
+| `tool-cost` | 归因费用最高的工具（占比 ≥ 8% 或金额 ≥ ¥1） | 占比 ≥ 20% 中；否则低 |
+| `tool-calls` | 调用次数最多的工具 ≥ 50 次，且它不是归因费用最高者 | 低 |
+| `tool-errors` | 工具调用 ≥ 5 次、出错 ≥ 2 次、失败率 ≥ 20%，按出错次数最多取两个 | 失败率 ≥ 40% 中；否则低 |
+| `retries` | 存在模型重试 | 总次数 ≥ 20 高；≥ 5 中；其余低 |
+
+## 本机接口
+
+宿主入口 `index.js` 通过 DSH 的 `webServer` 注册只读路由（前缀 `/dsh-cost-workbench`），**只允许回环地址、只允许 GET**，响应带 `cache-control: no-store`：
+
+| 路径 | 说明 |
+| --- | --- |
+| `GET /dsh-cost-workbench/api/overview[?refresh=1]` | 总览：`totals`、`models`、`tools`、`days`、`sessions`（摘要）、`suggestions`、`source`、`pricing`、`rescanned`、`scanMs` |
+| `GET /dsh-cost-workbench/api/session?id=<id>[?refresh=1]` | 单会话：`session`（含前 30 个最贵 `steps` 与 `totalSteps`）、本会话的 `suggestions` |
+| `GET /dsh-cost-workbench/api/health` | 存活检查，不扫描 |
+
+- 非回环地址返回 403；非 GET 返回 405；会话 ID 只接受 `[A-Za-z0-9._-]` 且 ≤ 180 字符，否则 400；找不到会话返回 404。
+- `refresh=1`（或 `true`）强制重扫；`rescanned` 表示本次请求是否真的触发了一次扫描；`source.changedFiles` 是本次重新解析的文件数（命中缓存时为 0）。
+- 某个会话文件读不了（例如正好在写入中）时跳过并在 `source.errors` 计数，之前成功解析过的结果会保留。
+
+## 隐私
+
+- 只读本机会话日志，不发起任何网络请求，不写回会话或 profile。
+- 接口仅回环可访问，没有写操作；页面数据只在本机内存与浏览器里。
+
+## 开发与测试
+
+需要 Node.js ≥ 22.15（用到内置 zstd 解压）。
+
+```bash
+npm test          # node --test test/*.test.js
+```
+
+- `lib/pricing.js`：usage 归一化、峰谷判断、覆盖价解析、计价器。
+- `lib/analyze.js`：`foldSession`（事件 → 会话费用画像）、`buildOverview`（汇总）、`buildSuggestions`（优化建议）。
+- `lib/workbench.js`：多帧 zstd 解压、日志解析、增量扫描与缓存、`getOverview` / `getSession`。
+- `index.js`：宿主入口与只读 HTTP 路由。
+- `lib/client-styles.js`：样式文本；`client.js` 里已内联一份，改动样式后需要同步替换 `client.js` 中的 `STYLE_TEXT` 字符串。
+- `test/*.test.js`：计价、折叠 / 汇总 / 建议、数据层、HTTP 路由的单元测试（使用临时目录和构造的 zstd 会话文件，不读取真实数据）。
+
+## 已知限制
+
+- 费用是估算，不是账单；不读取各渠道的余额或真实扣费。
+- 不统计标题生成、网页搜索等独立请求；不区分内置工具与第三方插件工具（日志里只有工具名）。
+- 峰谷价按事件时间判断，节假日需手动配置；DeepSeek 官方调价后内置表可能过时，用 `overrides` 覆盖即可。
+- 单会话明细最多展示最贵的 30 步（总步数另行显示）；总览里的模型只展示费用前 8。

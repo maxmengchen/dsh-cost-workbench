@@ -1,0 +1,6 @@
+# dsh-cost-workbench 的 bundle patch：把插件挂进 profile 的配置树。
+# costs 相关工作台默认只读：只读取本机会话日志并在本机页面里展示，不写回任何会话。
+- insert:
+    - id: cost-workbench
+      name: 'dsh-cost-workbench'
+      config: {}
