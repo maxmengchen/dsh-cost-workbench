@@ -84,7 +84,8 @@ test('插件导出：名称、版本、路由前缀与 apply', () => {
 test('客户端页脚版本号与 package.json 一致', () => {
   const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   const client = fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8')
-  assert.ok(client.includes('dsh-cost-workbench v' + pkg.version), 'client.js 页脚版本号应为 v' + pkg.version)
+  assert.ok(client.includes("const VERSION = '" + pkg.version + "'"), 'client.js 的 VERSION 应与 package.json 一致')
+  assert.ok(client.includes("' · dsh-cost-workbench v' + VERSION + ' · '"), 'client.js 页脚应使用 VERSION 常量')
 })
 
 test('apply：通过 ctx.inject([webServer]) 注册前缀路由并保留 effect 标签', () => {

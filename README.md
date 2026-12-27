@@ -6,7 +6,7 @@
 
 ## 界面预览
 
-以下截图使用**虚构的演示数据**（编造的会话标题、工作区路径、会话 ID、模型调用与费用）在隔离环境中生成，不包含任何真实用户数据，仅用于展示界面。
+以下截图使用**虚构的演示数据**（编造的会话标题、工作区路径、会话 ID、模型调用与费用）在隔离环境中生成，不包含任何真实用户数据，仅用于展示界面（截图拍摄于 0.2.x 中文界面，0.3.0 起新增「设置」标签页与多语言，见下文）。
 
 | 总览 | 会话列表 |
 | --- | --- |
@@ -16,7 +16,7 @@
 
 ## 功能
 
-左侧栏「费用工作台」打开后分四个分区：
+左侧栏「费用工作台」打开后分五个标签页（总览、会话、工具与插件、优化建议、设置）：
 
 - **总览**：估算总费用、会话数、模型调用次数、缓存命中率、工具调用与归因费用、未定价 token 占比；费用构成（工具归因 / 对话生成）；最近 14 天每日费用柱状图；模型费用 Top 8；最贵的会话 Top 5。
 - **会话**：全部会话列表，可按费用、最近更新、模型调用、Token 总数、工具调用排序，支持搜索标题 / 会话 ID / 工作区。点任意一行进入**单会话明细**：
@@ -28,10 +28,13 @@
   - 直接关联本会话的优化提示。
 - **工具与插件**：所有工具 / 插件按归因费用排序，展示调用次数、出错次数与失败率、平均耗时、涉及会话数、归因费用与占比；支持搜索。`mcp__` 开头的名称标为 MCP，其余标为“工具 / 插件”。
 - **优化建议**：按优先级（高 → 中 → 低 → 提示）再按涉及金额排序，可跳转到对应会话。
+- **设置**：界面语言、自动刷新间隔、数据缓存时长三项，点「保存设置」立即生效并写入本机；「恢复默认」一键回到“跟随 DSH / 30 秒 / 30 秒”。
 
 其他行为：
 
-- 页面每 30 秒静默刷新一次（仅页面可见时）；宿主侧结果缓存 30 秒；点「重新扫描」会强制重新扫描有变化的会话并重算。
+- **多语言**：界面支持 10 种语言——简体中文（zh-CN）、繁體中文（zh-TW）、English、日本語、한국어、Deutsch、Français、Español、Português、Русский。可在「设置」里切换，工作台内的标题、标签、文案与优化建议会立即换成所选语言；默认“跟随 DSH”按浏览器 / 系统语言自动匹配（如 `zh-TW` / `zh-Hant` → 繁體中文，`en-US` → English），匹配不到时回落到简体中文。
+- **自动刷新与缓存**：自动刷新间隔可选 关闭 / 10 秒 / 15 秒 / 30 秒 / 1、2、5、10 分钟（默认 30 秒），数据缓存时长可选 不缓存 / 10 秒 / 30 秒 / 1、2、5 分钟（默认 30 秒）。自动刷新只在页面可见时静默拉取数据，并同步更新已打开的单会话明细；缓存有效期内重复请求直接复用上次结果，点「重新扫描」不受缓存限制，强制重新扫描有变化的会话并重算。
+- **设置文件**：保存在 `cost-workbench.settings.json`（与自定义单价文件同目录，默认 `~/.dsh`），只影响本机；文件不存在时使用默认值。
 - 只读取 `<DSH_HOME>/sessions/<workspace-slug>/<session-id>/session.v4.jsonl.zstd`，不写回任何会话文件。
 - 首次全量扫描需要几秒（约 184 个会话 / 154 MB 时约 5 秒），之后只重新解析文件大小或修改时间变化的会话。
 
@@ -231,22 +234,26 @@ node scripts/install.mjs --uninstall                    # 离线脚本方式（�
 
 ## 本机接口
 
-宿主入口 `index.js` 通过 DSH 的 `webServer` 注册只读路由（前缀 `/dsh-cost-workbench`），**只允许回环地址、只允许 GET**，响应带 `cache-control: no-store`：
+宿主入口 `index.js` 通过 DSH 的 `webServer` 注册本机路由（前缀 `/dsh-cost-workbench`），**只允许回环地址**，响应带 `cache-control: no-store`；除保存设置外只接受 GET：
 
 | 路径 | 说明 |
 | --- | --- |
-| `GET /dsh-cost-workbench/api/overview[?refresh=1]` | 总览：`totals`、`models`、`tools`、`days`、`sessions`（摘要）、`suggestions`、`source`、`pricing`、`rescanned`、`scanMs` |
-| `GET /dsh-cost-workbench/api/session?id=<id>[?refresh=1]` | 单会话：`session`（含前 30 个最贵 `steps` 与 `totalSteps`）、本会话的 `suggestions` |
+| `GET /dsh-cost-workbench/api/overview[?refresh=1][&lang=en]` | 总览：`totals`、`models`、`tools`、`days`、`sessions`（摘要）、`suggestions`、`source`、`pricing`、`lang`、`rescanned`、`scanMs` |
+| `GET /dsh-cost-workbench/api/session?id=<id>[?refresh=1][&lang=en]` | 单会话：`session`（含前 30 个最贵 `steps` 与 `totalSteps`）、本会话的 `suggestions` |
+| `GET /dsh-cost-workbench/api/i18n[?lang=<code>]` | 界面文案字典：`lang`（实际生效的规范语言代码）、`defaultLang`、`languages`、`messages`；未知语言回落到 `zh-CN` |
+| `GET /dsh-cost-workbench/api/settings` | 当前设置：`settings`（`language`、`refreshIntervalSec`、`cacheTtlSec`）、`defaults`、`options`、`settingsPath`、`error`、`warnings` |
+| `POST /dsh-cost-workbench/api/settings` | 保存设置（JSON 请求体，可只传要改的字段），校验通过后原子写入设置文件并立即生效，返回与 GET 相同的结构 |
 | `GET /dsh-cost-workbench/api/health` | 存活检查，不扫描 |
 
-- 非回环地址返回 403；非 GET 返回 405；会话 ID 只接受 `[A-Za-z0-9._-]` 且 ≤ 180 字符，否则 400；找不到会话返回 404。
-- `refresh=1`（或 `true`）强制重扫；`rescanned` 表示本次请求是否真的触发了一次扫描；`source.changedFiles` 是本次重新解析的文件数（命中缓存时为 0）。
+- 非回环地址返回 403；除 `POST /api/settings` 外的非 GET 请求返回 405；会话 ID 只接受 `[A-Za-z0-9._-]` 且 ≤ 180 字符，否则 400；找不到会话返回 404。
+- `refresh=1`（或 `true`）强制重扫；`rescanned` 表示本次请求是否真的触发了一次扫描；`source.changedFiles` 是本次重新解析的文件数（命中缓存时为 0）。`lang` 只影响文案语言，不触发重新扫描，也不会污染其他语言的缓存。
+- `POST /api/settings`：非法 JSON 返回 400（`invalid JSON`）；字段值非法返回 400（`invalid settings`，`details` 列出每个字段的原因，设置文件不会被改动）；请求体超过 16 KB 返回 413；数组或标量请求体返回 400。`language` 取 `auto` 或 10 种语言代码（接受 `zh-Hant`、`en-US` 等别名并归一化）；`refreshIntervalSec` 为 0–3600 的整数秒；`cacheTtlSec` 为 0–3600 的整数秒。
 - 某个会话文件读不了（例如正好在写入中）时跳过并在 `source.errors` 计数，之前成功解析过的结果会保留。
 
 ## 隐私
 
 - 只读本机会话日志，不发起任何网络请求，不写回会话或 profile。
-- 接口仅回环可访问，没有写操作；页面数据只在本机内存与浏览器里。
+- 唯一会写本机文件的操作是保存设置（`cost-workbench.settings.json`，只含语言、自动刷新间隔、缓存时长三项）；接口仅回环可访问；页面数据只在本机内存与浏览器里。
 
 ## 开发与测试
 
@@ -258,10 +265,11 @@ npm test          # node --test test/*.test.js
 
 - `lib/pricing.js`：usage 归一化、峰谷判断、覆盖价解析、计价器。
 - `lib/analyze.js`：`foldSession`（事件 → 会话费用画像）、`buildOverview`（汇总）、`buildSuggestions`（优化建议）。
-- `lib/workbench.js`：多帧 zstd 解压、日志解析、增量扫描与缓存、`getOverview` / `getSession`。
-- `index.js`：宿主入口与只读 HTTP 路由。
+- `lib/workbench.js`：多帧 zstd 解压、日志解析、增量扫描与缓存、设置的读写校验、`getOverview` / `getSession` / `getSettings` / `saveSettings`。
+- `lib/i18n.js` 与 `lib/locales/*.json`：10 种语言的文案字典（`zh-CN` / `zh-TW` / `en` / `ja` / `ko` / `de` / `fr` / `es` / `pt` / `ru`）、语言代码归一化与回落、占位符插值、数字与列表格式化。
+- `index.js`：宿主入口与 HTTP 路由。
 - `lib/client-styles.js`：样式文本；`client.js` 里已内联一份，改动样式后需要同步替换 `client.js` 中的 `STYLE_TEXT` 字符串。
-- `test/*.test.js`：计价、折叠 / 汇总 / 建议、数据层、HTTP 路由的单元测试（使用临时目录和构造的 zstd 会话文件，不读取真实数据）。
+- `test/*.test.js`：计价、折叠 / 汇总 / 建议、数据层、HTTP 路由、多语言字典完整性与设置读写的单元测试（使用临时目录和构造的 zstd 会话文件，不读取真实数据）。
 
 ## 已知限制
 
@@ -269,3 +277,4 @@ npm test          # node --test test/*.test.js
 - 不统计标题生成、网页搜索等独立请求；不区分内置工具与第三方插件工具（日志里只有工具名）。
 - 峰谷价按事件时间判断，节假日需手动配置；DeepSeek 官方调价后内置表可能过时，用 `overrides` 覆盖即可。
 - 单会话明细最多展示最贵的 30 步（总步数另行显示）；总览里的模型只展示费用前 8。
+- 在「设置」里切换语言后，工作台内的标题、标签、文案与优化建议立即更新；宿主左侧栏的入口名由宿主在渲染侧栏时取一次，要等宿主下次重新渲染侧栏才会更新（与 DSH 内置面板的做法一致）。插件在 DSH 插件管理列表里的名称与简介仍只有简体中文 / English 两种。

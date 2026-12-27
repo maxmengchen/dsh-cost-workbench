@@ -1,26 +1,137 @@
-/* global window, fetch, document */
+/* global window, fetch, document, navigator */
 /**
  * 费用工作台（dsh-cost-workbench）客户端：侧栏入口 + 主面板。
  * 通过 window.__ModuleLoader__.load 注册，不依赖构建步骤；所有界面用 React.createElement 生成。
- * 数据来自同源宿主路由 /dsh-cost-workbench/api/*。
+ * 数据来自同源宿主路由 /dsh-cost-workbench/api/*；界面文案来自 /dsh-cost-workbench/api/i18n?lang=<code>。
  */
 window.__ModuleLoader__.load({
   id: 'dsh-cost-workbench',
   factory(require) {
     const React = require('react')
     const h = React.createElement
-    const { useState, useEffect, useMemo, useCallback, useRef } = React
+    const { useState, useEffect, useMemo, useCallback, useRef, useContext, createContext } = React
 
     const NS = 'dsh-cost-workbench'
     const API = '/dsh-cost-workbench'
-    const STYLE_TEXT = "\n.cw-root, .cw-root * { box-sizing: border-box; }\n.cw-root {\n  --cw-bg: var(--dsw-alias-bg-base, #ffffff);\n  --cw-panel: var(--dsw-alias-bg-layer-1, #f7f7f5);\n  --cw-panel-2: var(--dsw-alias-bg-layer-2, #eeeeea);\n  --cw-text: var(--dsw-alias-label-primary, #1f2328);\n  --cw-muted: var(--dsw-alias-label-secondary, #667085);\n  --cw-border: var(--dsw-alias-border-l1, rgba(120, 120, 120, 0.24));\n  --cw-border-2: var(--dsw-alias-border-l2, rgba(120, 120, 120, 0.4));\n  --cw-brand: var(--dsw-alias-brand-primary, #2563eb);\n  --cw-hover: var(--dsw-alias-interactive-bg-hover, rgba(120, 120, 120, 0.1));\n  --cw-good: var(--dsw-alias-state-success-primary, #15803d);\n  --cw-warn: var(--dsw-alias-state-warn-primary, #b45309);\n  --cw-bad: var(--dsw-alias-state-error-primary, #dc2626);\n  --cw-mono: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);\n  height: 100%;\n  overflow: auto;\n  background: var(--cw-bg);\n  color: var(--cw-text);\n  font-family: inherit;\n  font-size: 14px;\n  line-height: 1.55;\n}\n.cw-page { max-width: 1180px; margin: 0 auto; padding: 24px 24px 64px; display: flex; flex-direction: column; gap: 16px; }\n.cw-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }\n.cw-title { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; }\n.cw-sub { margin: 6px 0 0; color: var(--cw-muted); font-size: 13px; }\n.cw-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }\n.cw-btn {\n  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px;\n  border: 1px solid var(--cw-border-2); background: var(--cw-bg); color: var(--cw-text);\n  font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap;\n}\n.cw-btn:hover:not(:disabled) { background: var(--cw-hover); }\n.cw-btn:disabled { opacity: 0.55; cursor: default; }\n.cw-btn.primary { background: var(--cw-brand); border-color: var(--cw-brand); color: #fff; }\n.cw-btn.primary:hover:not(:disabled) { background: var(--cw-brand); filter: brightness(1.06); }\n.cw-btn.link { border: none; background: transparent; color: var(--cw-brand); padding: 0; border-radius: 0; }\n.cw-btn.link:hover { background: transparent; text-decoration: underline; }\n.cw-card { background: var(--cw-panel); border: 1px solid var(--cw-border); border-radius: 12px; padding: 14px 16px; min-width: 0; }\n.cw-card.flat { background: transparent; }\n.cw-card-title { margin: 0 0 10px; font-size: 14px; font-weight: 600; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }\n.cw-card-hint { font-size: 12px; color: var(--cw-muted); font-weight: 400; }\n.cw-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); gap: 12px; }\n.cw-stat { display: flex; flex-direction: column; gap: 3px; }\n.cw-stat-label { font-size: 12px; color: var(--cw-muted); }\n.cw-stat-value { font-size: 23px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; overflow-wrap: anywhere; }\n.cw-stat-sub { font-size: 12px; color: var(--cw-muted); line-height: 1.45; }\n.cw-stat.accent { background: var(--cw-bg); border-color: var(--cw-border-2); }\n.cw-stat.accent .cw-stat-value { color: var(--cw-brand); }\n.cw-banner { border: 1px solid var(--cw-border); border-left: 3px solid var(--cw-brand); border-radius: 10px; background: var(--cw-panel); padding: 11px 14px; font-size: 13px; color: var(--cw-text); }\n.cw-banner.warn { border-left-color: var(--cw-warn); }\n.cw-banner.error { border-left-color: var(--cw-bad); }\n.cw-banner p { margin: 0; }\n.cw-banner p + p { margin-top: 5px; }\n.cw-muted { color: var(--cw-muted); }\n.cw-small { font-size: 12px; }\n.cw-mono { font-family: var(--cw-mono); font-size: 12px; }\n.cw-code { font-family: var(--cw-mono); font-size: 12px; background: var(--cw-panel-2); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; word-break: break-word; }\n.cw-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--cw-border); overflow-x: auto; }\n.cw-tab {\n  border: none; background: transparent; color: var(--cw-muted); font: inherit; font-size: 14px; padding: 9px 14px;\n  cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;\n}\n.cw-tab:hover { color: var(--cw-text); }\n.cw-tab.active { color: var(--cw-brand); border-bottom-color: var(--cw-brand); font-weight: 600; }\n.cw-tab-count { font-size: 11px; font-weight: 500; padding: 0 6px; border-radius: 999px; background: var(--cw-panel-2); color: var(--cw-muted); line-height: 18px; }\n.cw-tab.active .cw-tab-count { background: color-mix(in srgb, var(--cw-brand) 14%, transparent); color: var(--cw-brand); }\n.cw-grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }\n.cw-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }\n.cw-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--cw-panel-2); }\n.cw-bar-seg { height: 100%; }\n.cw-seg-1 { background: var(--cw-brand); }\n.cw-seg-2 { background: color-mix(in srgb, var(--cw-good) 78%, var(--cw-panel-2)); }\n.cw-seg-3 { background: var(--cw-warn); }\n.cw-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 13px; }\n.cw-legend-item { display: inline-flex; align-items: center; gap: 6px; }\n.cw-dot { width: 9px; height: 9px; border-radius: 2px; flex: none; }\n.cw-kv { display: flex; flex-direction: column; gap: 9px; }\n.cw-kv-row { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(60px, 1fr) auto; align-items: center; gap: 10px; font-size: 13px; }\n.cw-kv-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }\n.cw-kv-bar { height: 7px; border-radius: 4px; background: var(--cw-panel-2); overflow: hidden; }\n.cw-kv-bar > i { display: block; height: 100%; border-radius: 4px; background: var(--cw-brand); }\n.cw-kv-val { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }\n.cw-kv-sub { color: var(--cw-muted); font-size: 12px; margin-left: 4px; }\n.cw-chart-wrap { overflow-x: auto; padding-bottom: 2px; }\n.cw-chart { display: flex; align-items: stretch; gap: 6px; height: 150px; min-width: 520px; padding-top: 6px; }\n.cw-day { flex: 1 1 0; min-width: 20px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; height: 100%; }\n.cw-day-bar { width: 100%; max-width: 34px; border-radius: 4px 4px 2px 2px; background: var(--cw-brand); min-height: 2px; opacity: 0.86; }\n.cw-day:hover .cw-day-bar { opacity: 1; }\n.cw-day-label { font-size: 10px; color: var(--cw-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }\n.cw-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }\n.cw-toolbar-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }\n.cw-input, .cw-select {\n  font: inherit; font-size: 13px; color: var(--cw-text); background: var(--cw-bg); border: 1px solid var(--cw-border-2);\n  border-radius: 8px; padding: 7px 10px; min-height: 34px;\n}\n.cw-input { width: 260px; max-width: 100%; }\n.cw-input:focus, .cw-select:focus { outline: 2px solid color-mix(in srgb, var(--cw-brand) 35%, transparent); outline-offset: 1px; }\n.cw-table-wrap { overflow-x: auto; border: 1px solid var(--cw-border); border-radius: 12px; background: var(--cw-panel); }\n.cw-table { width: 100%; border-collapse: collapse; font-size: 13px; }\n.cw-table th {\n  text-align: left; font-weight: 500; font-size: 12px; color: var(--cw-muted); padding: 9px 12px; white-space: nowrap;\n  border-bottom: 1px solid var(--cw-border); background: color-mix(in srgb, var(--cw-panel-2) 55%, transparent);\n}\n.cw-table td { padding: 9px 12px; border-bottom: 1px solid var(--cw-border); vertical-align: middle; }\n.cw-table tr:last-child td { border-bottom: none; }\n.cw-table td.num, .cw-table th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }\n.cw-table.clickable tbody tr { cursor: pointer; }\n.cw-table.clickable tbody tr:hover, .cw-table.clickable tbody tr:focus-visible { background: var(--cw-hover); outline: none; }\n.cw-sess-title { font-weight: 600; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.cw-sess-sub { font-size: 12px; color: var(--cw-muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px; }\n.cw-badge { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: 11px; line-height: 18px; white-space: nowrap; border: 1px solid transparent; font-weight: 500; }\n.cw-badge.neutral { background: var(--cw-panel-2); color: var(--cw-muted); }\n.cw-badge.brand { background: color-mix(in srgb, var(--cw-brand) 12%, transparent); color: var(--cw-brand); }\n.cw-badge.good { background: color-mix(in srgb, var(--cw-good) 13%, transparent); color: var(--cw-good); }\n.cw-badge.warn { background: color-mix(in srgb, var(--cw-warn) 15%, transparent); color: var(--cw-warn); }\n.cw-badge.bad { background: color-mix(in srgb, var(--cw-bad) 12%, transparent); color: var(--cw-bad); }\n.cw-badge.outline { border-color: var(--cw-border-2); color: var(--cw-muted); }\n.cw-tip { display: flex; gap: 12px; align-items: flex-start; background: var(--cw-panel); border: 1px solid var(--cw-border); border-left: 4px solid var(--cw-border-2); border-radius: 12px; padding: 13px 16px; }\n.cw-tip.high { border-left-color: var(--cw-bad); }\n.cw-tip.medium { border-left-color: var(--cw-warn); }\n.cw-tip.low { border-left-color: var(--cw-brand); }\n.cw-tip.info { border-left-color: var(--cw-muted); }\n.cw-tip-body { flex: 1 1 auto; min-width: 0; }\n.cw-tip-top { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 5px; }\n.cw-tip-title { margin: 0 0 4px; font-size: 15px; font-weight: 600; line-height: 1.4; }\n.cw-tip-text { margin: 0; font-size: 13px; color: var(--cw-text); opacity: 0.88; overflow-wrap: anywhere; }\n.cw-tip-action { margin: 7px 0 0; font-size: 13px; color: var(--cw-muted); overflow-wrap: anywhere; }\n.cw-tip-action b { color: var(--cw-text); font-weight: 600; }\n.cw-tip-foot { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 9px; }\n.cw-tip-impact { font-size: 12px; color: var(--cw-muted); }\n.cw-tip-impact b { color: var(--cw-text); font-weight: 600; }\n.cw-detail-head { display: flex; flex-direction: column; gap: 6px; }\n.cw-detail-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }\n.cw-detail-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--cw-muted); align-items: center; }\n.cw-empty { text-align: center; padding: 36px 16px; color: var(--cw-muted); }\n.cw-center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 50vh; text-align: center; padding: 24px; }\n.cw-spinner { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--cw-border-2); border-top-color: var(--cw-brand); animation: cw-spin 0.8s linear infinite; }\n@keyframes cw-spin { to { transform: rotate(360deg); } }\n@media (prefers-reduced-motion: reduce) { .cw-spinner { animation: none; } }\n.cw-foot { color: var(--cw-muted); font-size: 12px; padding-top: 2px; overflow-wrap: anywhere; }\n@media (max-width: 860px) {\n  .cw-grid-2 { grid-template-columns: minmax(0, 1fr); }\n}\n@media (max-width: 720px) {\n  .cw-page { padding: 16px 12px 48px; gap: 12px; }\n  .cw-title { font-size: 20px; }\n  .cw-cards { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }\n  .cw-card { padding: 12px; }\n  .cw-stat-value { font-size: 20px; }\n  .cw-kv-row { grid-template-columns: minmax(0, 1.2fr) minmax(40px, 0.8fr) auto; gap: 8px; }\n  .cw-input { width: 100%; }\n  .cw-toolbar-group { width: 100%; }\n  .cw-sess-title, .cw-sess-sub { max-width: 220px; }\n}\n\n.cw-row-btn { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: none; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }\n.cw-row-btn:hover, .cw-row-btn:focus-visible { background: var(--cw-hover); outline: none; }\n.cw-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }\n.cw-row-meta { white-space: nowrap; font-size: 12px; color: var(--cw-muted); font-variant-numeric: tabular-nums; }\n.cw-row-cost { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 82px; text-align: right; }\n.cw-share-cell { display: flex; align-items: center; gap: 8px; min-width: 128px; }\n.cw-share-cell .cw-kv-bar { flex: 1 1 auto; min-width: 40px; }\n.cw-share-cell span { flex: none; width: 46px; text-align: right; font-size: 12px; color: var(--cw-muted); font-variant-numeric: tabular-nums; }\n.cw-step-tools { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.cw-sep { height: 1px; background: var(--cw-border); margin: 2px 0; }\n@media (max-width: 720px) {\n  .cw-row-btn { grid-template-columns: minmax(0, 1fr) auto; }\n  .cw-row-meta { display: none; }\n}\n"
+    const VERSION = '0.3.0'
 
-    const DICTIONARIES = {
-      zh: { nav: '费用工作台' },
-      en: { nav: 'Cost Workbench' },
+    // 支持的语言（与 lib/i18n.js 的 LANGUAGES 保持一致）与各语言下侧栏入口的名称（与字典里的 app.nav 一致）。
+    const LANGS = [
+      { code: 'zh-CN', native: '简体中文' },
+      { code: 'zh-TW', native: '繁體中文' },
+      { code: 'en', native: 'English' },
+      { code: 'ja', native: '日本語' },
+      { code: 'ko', native: '한국어' },
+      { code: 'de', native: 'Deutsch' },
+      { code: 'fr', native: 'Français' },
+      { code: 'es', native: 'Español' },
+      { code: 'pt', native: 'Português' },
+      { code: 'ru', native: 'Русский' },
+    ]
+    const NAV_NAMES = {
+      'zh-CN': '费用工作台', 'zh-TW': '費用工作台', en: 'Cost Workbench', ja: 'コストワークベンチ', ko: '비용 워크벤치',
+      de: 'Kosten-Workbench', fr: 'Workbench des coûts', es: 'Workbench de costes', pt: 'Workbench de custos', ru: 'Мастерская расходов',
     }
 
-    // ---------- 格式化 ----------
+    // ---------- 国际化运行时 ----------
+
+    const dictCache = new Map()
+    const i18n = {
+      lang: 'zh-CN',
+      messages: null,
+      set(code, messages) {
+        i18n.lang = code
+        i18n.messages = messages || null
+      },
+      navLabel() {
+        if (i18n.messages && typeof i18n.messages['app.nav'] === 'string') return i18n.messages['app.nav']
+        return NAV_NAMES[i18n.lang] || NAV_NAMES['zh-CN']
+      },
+    }
+
+    async function fetchMessages(code) {
+      if (dictCache.has(code)) return dictCache.get(code)
+      const res = await fetch(API + '/api/i18n?lang=' + encodeURIComponent(code), { cache: 'no-store' })
+      let data = null
+      try { data = await res.json() } catch (e) { data = null }
+      if (!res.ok || !data || data.ok !== true || !data.messages) throw new Error('i18n HTTP ' + res.status)
+      dictCache.set(code, data.messages)
+      return data.messages
+    }
+
+    function formatText(template, params) {
+      if (!params) return template
+      return template.replace(/\{(\w+)\}/g, function (whole, name) {
+        return params[name] === undefined || params[name] === null ? whole : String(params[name])
+      })
+    }
+
+    // 字典还没加载出来时（首屏加载态）先用到的简体中文文案，避免闪现原始键名。
+    const BOOT_TEXT = {
+      'app.nav': '费用工作台',
+      'sub.loading': '正在读取本机会话日志',
+      'loading.scan': '正在扫描本机会话日志…',
+      'loading.scanHint': '首次扫描全部会话需要几秒，之后只增量解析有变化的会话',
+      'common.loading': '加载中…',
+      'loading.default': '加载中…',
+    }
+
+    function makeT(lang, messages) {
+      function t(key, params) {
+        const template = messages ? messages[key] : undefined
+        if (typeof template !== 'string') return typeof BOOT_TEXT[key] === 'string' ? BOOT_TEXT[key] : key
+        return formatText(template, params)
+      }
+      t.lang = lang
+      return t
+    }
+
+    const I18nContext = createContext(null)
+
+    function useT() {
+      const value = useContext(I18nContext)
+      return value || makeT('zh-CN', null)
+    }
+
+    /** 把浏览器 / 系统语言标签匹配到受支持的语言；匹配不到返回 null。 */
+    function matchLang(raw) {
+      const s = String(raw || '').trim().toLowerCase().replace(/_/g, '-')
+      if (!s) return null
+      if (s === 'zh' || s === 'zh-cn' || s === 'zh-sg' || s.indexOf('zh-hans') === 0) return 'zh-CN'
+      if (s === 'zh-tw' || s === 'zh-hk' || s === 'zh-mo' || s.indexOf('zh-hant') === 0) return 'zh-TW'
+      const base = s.split('-')[0]
+      const supported = { en: 'en', ja: 'ja', ko: 'ko', de: 'de', fr: 'fr', es: 'es', pt: 'pt', ru: 'ru' }
+      return supported[base] || null
+    }
+
+    function detectLang() {
+      const list = []
+      try { if (navigator.languages && navigator.languages.length) list.push.apply(list, navigator.languages) } catch (e) {}
+      try { if (navigator.language) list.push(navigator.language) } catch (e) {}
+      try { if (document.documentElement && document.documentElement.lang) list.push(document.documentElement.lang) } catch (e) {}
+      for (let i = 0; i < list.length; i++) {
+        const code = matchLang(list[i])
+        if (code) return code
+      }
+      return 'zh-CN'
+    }
+
+    function resolveLang(language) {
+      if (!language || language === 'auto') return detectLang()
+      for (let i = 0; i < LANGS.length; i++) if (LANGS[i].code === language) return language
+      return detectLang()
+    }
+
+    const DEFAULT_SETTINGS = { language: 'auto', refreshIntervalSec: 30, cacheTtlSec: 30 }
+
+    // ---------- 格式化（随语言变化的部分用 lang / t） ----------
+
+    const LIST_SEPARATORS = { 'zh-CN': '、', 'zh-TW': '、', ja: '、' }
+
+    function joinList(items, lang) {
+      const sep = LIST_SEPARATORS[lang || 'zh-CN'] || ', '
+      return (Array.isArray(items) ? items : []).map(String).join(sep)
+    }
 
     function num(value) {
       const n = Number(value)
@@ -39,10 +150,20 @@ window.__ModuleLoader__.load({
       return Math.round(num(value)).toLocaleString('en-US')
     }
 
-    function fmtTokens(value) {
+    // 紧凑 token 文本：中文 / 日文用“万 / 亿”，其他语言用 K / M / B。
+    function fmtTokens(value, lang) {
       const v = num(value)
-      if (Math.abs(v) >= 1e8) return (v / 1e8).toFixed(2) + ' 亿'
-      if (Math.abs(v) >= 1e4) return (v / 1e4).toFixed(1) + ' 万'
+      const code = lang || 'zh-CN'
+      if (code === 'zh-CN' || code === 'zh-TW' || code === 'ja') {
+        const yi = code === 'zh-TW' ? '億' : code === 'ja' ? '億' : '亿'
+        const wan = code === 'zh-TW' ? '萬' : '万'
+        if (Math.abs(v) >= 1e8) return (v / 1e8).toFixed(2) + ' ' + yi
+        if (Math.abs(v) >= 1e4) return (v / 1e4).toFixed(1) + ' ' + wan
+        return fmtInt(v)
+      }
+      if (Math.abs(v) >= 1e9) return (v / 1e9).toFixed(2) + 'B'
+      if (Math.abs(v) >= 1e6) return (v / 1e6).toFixed(1) + 'M'
+      if (Math.abs(v) >= 1e4) return (v / 1e3).toFixed(1) + 'K'
       return fmtInt(v)
     }
 
@@ -52,11 +173,11 @@ window.__ModuleLoader__.load({
       return p.toFixed(1) + '%'
     }
 
-    function fmtDur(ms) {
+    function fmtDur(ms, t) {
       const v = num(ms)
       if (v < 1000) return Math.round(v) + ' ms'
-      if (v < 60000) return (v / 1000).toFixed(1) + ' 秒'
-      return (v / 60000).toFixed(1) + ' 分钟'
+      if (v < 60000) return (v / 1000).toFixed(1) + ' ' + t('unit.sec')
+      return (v / 60000).toFixed(1) + ' ' + t('unit.min')
     }
 
     function pad2(n) {
@@ -72,13 +193,31 @@ window.__ModuleLoader__.load({
       return withYear === false ? md : d.getFullYear() + '-' + md
     }
 
-    function sessionLabel(session) {
-      return session.title || '未命名会话'
+    function sessionLabel(session, t) {
+      return session.title || (t ? t('common.unnamedSession') : '')
     }
 
     function promptTokens(session) {
       return num(session.inputTokens) + num(session.cacheReadTokens) + num(session.cacheWriteTokens)
     }
+
+
+    // ---------- 样式 ----------
+    const STYLE_TEXT = "\n.cw-root, .cw-root * { box-sizing: border-box; }\n.cw-root {\n  --cw-bg: var(--dsw-alias-bg-base, #ffffff);\n  --cw-panel: var(--dsw-alias-bg-layer-1, #f7f7f5);\n  --cw-panel-2: var(--dsw-alias-bg-layer-2, #eeeeea);\n  --cw-text: var(--dsw-alias-label-primary, #1f2328);\n  --cw-muted: var(--dsw-alias-label-secondary, #667085);\n  --cw-border: var(--dsw-alias-border-l1, rgba(120, 120, 120, 0.24));\n  --cw-border-2: var(--dsw-alias-border-l2, rgba(120, 120, 120, 0.4));\n  --cw-brand: var(--dsw-alias-brand-primary, #2563eb);\n  --cw-hover: var(--dsw-alias-interactive-bg-hover, rgba(120, 120, 120, 0.1));\n  --cw-good: var(--dsw-alias-state-success-primary, #15803d);\n  --cw-warn: var(--dsw-alias-state-warn-primary, #b45309);\n  --cw-bad: var(--dsw-alias-state-error-primary, #dc2626);\n  --cw-mono: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);\n  height: 100%;\n  overflow: auto;\n  background: var(--cw-bg);\n  color: var(--cw-text);\n  font-family: inherit;\n  font-size: 14px;\n  line-height: 1.55;\n}\n.cw-page { max-width: 1180px; margin: 0 auto; padding: 24px 24px 64px; display: flex; flex-direction: column; gap: 16px; }\n.cw-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }\n.cw-title { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; }\n.cw-sub { margin: 6px 0 0; color: var(--cw-muted); font-size: 13px; }\n.cw-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }\n.cw-btn {\n  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px;\n  border: 1px solid var(--cw-border-2); background: var(--cw-bg); color: var(--cw-text);\n  font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap;\n}\n.cw-btn:hover:not(:disabled) { background: var(--cw-hover); }\n.cw-btn:disabled { opacity: 0.55; cursor: default; }\n.cw-btn.primary { background: var(--cw-brand); border-color: var(--cw-brand); color: #fff; }\n.cw-btn.primary:hover:not(:disabled) { background: var(--cw-brand); filter: brightness(1.06); }\n.cw-btn.link { border: none; background: transparent; color: var(--cw-brand); padding: 0; border-radius: 0; }\n.cw-btn.link:hover { background: transparent; text-decoration: underline; }\n.cw-card { background: var(--cw-panel); border: 1px solid var(--cw-border); border-radius: 12px; padding: 14px 16px; min-width: 0; }\n.cw-card.flat { background: transparent; }\n.cw-card-title { margin: 0 0 10px; font-size: 14px; font-weight: 600; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }\n.cw-card-hint { font-size: 12px; color: var(--cw-muted); font-weight: 400; }\n.cw-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); gap: 12px; }\n.cw-stat { display: flex; flex-direction: column; gap: 3px; }\n.cw-stat-label { font-size: 12px; color: var(--cw-muted); }\n.cw-stat-value { font-size: 23px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; overflow-wrap: anywhere; }\n.cw-stat-sub { font-size: 12px; color: var(--cw-muted); line-height: 1.45; }\n.cw-stat.accent { background: var(--cw-bg); border-color: var(--cw-border-2); }\n.cw-stat.accent .cw-stat-value { color: var(--cw-brand); }\n.cw-banner { border: 1px solid var(--cw-border); border-left: 3px solid var(--cw-brand); border-radius: 10px; background: var(--cw-panel); padding: 11px 14px; font-size: 13px; color: var(--cw-text); }\n.cw-banner.warn { border-left-color: var(--cw-warn); }\n.cw-banner.error { border-left-color: var(--cw-bad); }\n.cw-banner p { margin: 0; }\n.cw-banner p + p { margin-top: 5px; }\n.cw-muted { color: var(--cw-muted); }\n.cw-small { font-size: 12px; }\n.cw-mono { font-family: var(--cw-mono); font-size: 12px; }\n.cw-code { font-family: var(--cw-mono); font-size: 12px; background: var(--cw-panel-2); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; word-break: break-word; }\n.cw-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--cw-border); overflow-x: auto; }\n.cw-tab {\n  border: none; background: transparent; color: var(--cw-muted); font: inherit; font-size: 14px; padding: 9px 14px;\n  cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;\n}\n.cw-tab:hover { color: var(--cw-text); }\n.cw-tab.active { color: var(--cw-brand); border-bottom-color: var(--cw-brand); font-weight: 600; }\n.cw-tab-count { font-size: 11px; font-weight: 500; padding: 0 6px; border-radius: 999px; background: var(--cw-panel-2); color: var(--cw-muted); line-height: 18px; }\n.cw-tab.active .cw-tab-count { background: color-mix(in srgb, var(--cw-brand) 14%, transparent); color: var(--cw-brand); }\n.cw-grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }\n.cw-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }\n.cw-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--cw-panel-2); }\n.cw-bar-seg { height: 100%; }\n.cw-seg-1 { background: var(--cw-brand); }\n.cw-seg-2 { background: color-mix(in srgb, var(--cw-good) 78%, var(--cw-panel-2)); }\n.cw-seg-3 { background: var(--cw-warn); }\n.cw-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 13px; }\n.cw-legend-item { display: inline-flex; align-items: center; gap: 6px; }\n.cw-dot { width: 9px; height: 9px; border-radius: 2px; flex: none; }\n.cw-kv { display: flex; flex-direction: column; gap: 9px; }\n.cw-kv-row { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(60px, 1fr) auto; align-items: center; gap: 10px; font-size: 13px; }\n.cw-kv-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }\n.cw-kv-bar { height: 7px; border-radius: 4px; background: var(--cw-panel-2); overflow: hidden; }\n.cw-kv-bar > i { display: block; height: 100%; border-radius: 4px; background: var(--cw-brand); }\n.cw-kv-val { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }\n.cw-kv-sub { color: var(--cw-muted); font-size: 12px; margin-left: 4px; }\n.cw-chart-wrap { overflow-x: auto; padding-bottom: 2px; }\n.cw-chart { display: flex; align-items: stretch; gap: 6px; height: 150px; min-width: 520px; padding-top: 6px; }\n.cw-day { flex: 1 1 0; min-width: 20px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; height: 100%; }\n.cw-day-bar { width: 100%; max-width: 34px; border-radius: 4px 4px 2px 2px; background: var(--cw-brand); min-height: 2px; opacity: 0.86; }\n.cw-day:hover .cw-day-bar { opacity: 1; }\n.cw-day-label { font-size: 10px; color: var(--cw-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }\n.cw-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }\n.cw-toolbar-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }\n.cw-input, .cw-select {\n  font: inherit; font-size: 13px; color: var(--cw-text); background: var(--cw-bg); border: 1px solid var(--cw-border-2);\n  border-radius: 8px; padding: 7px 10px; min-height: 34px;\n}\n.cw-input { width: 260px; max-width: 100%; }\n.cw-input:focus, .cw-select:focus { outline: 2px solid color-mix(in srgb, var(--cw-brand) 35%, transparent); outline-offset: 1px; }\n.cw-table-wrap { overflow-x: auto; border: 1px solid var(--cw-border); border-radius: 12px; background: var(--cw-panel); }\n.cw-table { width: 100%; border-collapse: collapse; font-size: 13px; }\n.cw-table th {\n  text-align: left; font-weight: 500; font-size: 12px; color: var(--cw-muted); padding: 9px 12px; white-space: nowrap;\n  border-bottom: 1px solid var(--cw-border); background: color-mix(in srgb, var(--cw-panel-2) 55%, transparent);\n}\n.cw-table td { padding: 9px 12px; border-bottom: 1px solid var(--cw-border); vertical-align: middle; }\n.cw-table tr:last-child td { border-bottom: none; }\n.cw-table td.num, .cw-table th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }\n.cw-table.clickable tbody tr { cursor: pointer; }\n.cw-table.clickable tbody tr:hover, .cw-table.clickable tbody tr:focus-visible { background: var(--cw-hover); outline: none; }\n.cw-sess-title { font-weight: 600; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.cw-sess-sub { font-size: 12px; color: var(--cw-muted); margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 320px; }\n.cw-badge { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: 11px; line-height: 18px; white-space: nowrap; border: 1px solid transparent; font-weight: 500; }\n.cw-badge.neutral { background: var(--cw-panel-2); color: var(--cw-muted); }\n.cw-badge.brand { background: color-mix(in srgb, var(--cw-brand) 12%, transparent); color: var(--cw-brand); }\n.cw-badge.good { background: color-mix(in srgb, var(--cw-good) 13%, transparent); color: var(--cw-good); }\n.cw-badge.warn { background: color-mix(in srgb, var(--cw-warn) 15%, transparent); color: var(--cw-warn); }\n.cw-badge.bad { background: color-mix(in srgb, var(--cw-bad) 12%, transparent); color: var(--cw-bad); }\n.cw-badge.outline { border-color: var(--cw-border-2); color: var(--cw-muted); }\n.cw-tip { display: flex; gap: 12px; align-items: flex-start; background: var(--cw-panel); border: 1px solid var(--cw-border); border-left: 4px solid var(--cw-border-2); border-radius: 12px; padding: 13px 16px; }\n.cw-tip.high { border-left-color: var(--cw-bad); }\n.cw-tip.medium { border-left-color: var(--cw-warn); }\n.cw-tip.low { border-left-color: var(--cw-brand); }\n.cw-tip.info { border-left-color: var(--cw-muted); }\n.cw-tip-body { flex: 1 1 auto; min-width: 0; }\n.cw-tip-top { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 5px; }\n.cw-tip-title { margin: 0 0 4px; font-size: 15px; font-weight: 600; line-height: 1.4; }\n.cw-tip-text { margin: 0; font-size: 13px; color: var(--cw-text); opacity: 0.88; overflow-wrap: anywhere; }\n.cw-tip-action { margin: 7px 0 0; font-size: 13px; color: var(--cw-muted); overflow-wrap: anywhere; }\n.cw-tip-action b { color: var(--cw-text); font-weight: 600; }\n.cw-tip-foot { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 9px; }\n.cw-tip-impact { font-size: 12px; color: var(--cw-muted); }\n.cw-tip-impact b { color: var(--cw-text); font-weight: 600; }\n.cw-detail-head { display: flex; flex-direction: column; gap: 6px; }\n.cw-detail-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }\n.cw-detail-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--cw-muted); align-items: center; }\n.cw-empty { text-align: center; padding: 36px 16px; color: var(--cw-muted); }\n.cw-center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 50vh; text-align: center; padding: 24px; }\n.cw-spinner { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--cw-border-2); border-top-color: var(--cw-brand); animation: cw-spin 0.8s linear infinite; }\n@keyframes cw-spin { to { transform: rotate(360deg); } }\n@media (prefers-reduced-motion: reduce) { .cw-spinner { animation: none; } }\n.cw-foot { color: var(--cw-muted); font-size: 12px; padding-top: 2px; overflow-wrap: anywhere; }\n@media (max-width: 860px) {\n  .cw-grid-2 { grid-template-columns: minmax(0, 1fr); }\n}\n@media (max-width: 720px) {\n  .cw-page { padding: 16px 12px 48px; gap: 12px; }\n  .cw-title { font-size: 20px; }\n  .cw-cards { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }\n  .cw-card { padding: 12px; }\n  .cw-stat-value { font-size: 20px; }\n  .cw-kv-row { grid-template-columns: minmax(0, 1.2fr) minmax(40px, 0.8fr) auto; gap: 8px; }\n  .cw-input { width: 100%; }\n  .cw-toolbar-group { width: 100%; }\n  .cw-sess-title, .cw-sess-sub { max-width: 220px; }\n}\n\n.cw-row-btn { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: none; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }\n.cw-row-btn:hover, .cw-row-btn:focus-visible { background: var(--cw-hover); outline: none; }\n.cw-row-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }\n.cw-row-meta { white-space: nowrap; font-size: 12px; color: var(--cw-muted); font-variant-numeric: tabular-nums; }\n.cw-row-cost { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 82px; text-align: right; }\n.cw-share-cell { display: flex; align-items: center; gap: 8px; min-width: 128px; }\n.cw-share-cell .cw-kv-bar { flex: 1 1 auto; min-width: 40px; }\n.cw-share-cell span { flex: none; width: 46px; text-align: right; font-size: 12px; color: var(--cw-muted); font-variant-numeric: tabular-nums; }\n.cw-step-tools { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.cw-sep { height: 1px; background: var(--cw-border); margin: 2px 0; }\n@media (max-width: 720px) {\n  .cw-row-btn { grid-template-columns: minmax(0, 1fr) auto; }\n  .cw-row-meta { display: none; }\n}\n"
+
+    // 设置页用到的少量样式（沿用主题变量）。
+    const EXTRA_CSS = [
+      '.cw-set { display: flex; flex-direction: column; gap: 14px; }',
+      '.cw-set-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 260px); gap: 8px 18px; align-items: center; }',
+      '.cw-set-name { font-weight: 600; font-size: 14px; }',
+      '.cw-set-hint { font-size: 12px; color: var(--cw-muted); margin-top: 3px; line-height: 1.5; }',
+      '.cw-set-row .cw-select { width: 100%; }',
+      '.cw-set-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }',
+      '.cw-set-status { font-size: 12px; color: var(--cw-good); }',
+      '.cw-set-status.err { color: var(--cw-bad); }',
+      '.cw-set-meta { font-size: 12px; color: var(--cw-muted); overflow-wrap: anywhere; line-height: 1.6; }',
+      '@media (max-width: 720px) { .cw-set-row { grid-template-columns: minmax(0, 1fr); } }',
+    ].join('\n')
 
     // ---------- 基础组件 ----------
 
@@ -103,17 +242,18 @@ window.__ModuleLoader__.load({
     }
 
     function CostBar(props) {
+      const t = useT()
       const parts = props.parts || []
       const total = parts.reduce(function (sum, p) { return sum + num(p.value) }, 0)
-      if (total <= 0) return h('div', { className: 'cw-muted cw-small' }, '暂无已定价费用可拆分。')
+      if (total <= 0) return h('div', { className: 'cw-muted cw-small' }, t('costBar.empty'))
       return h('div', null,
-        h('div', { className: 'cw-bar', role: 'img', 'aria-label': props.ariaLabel || '费用构成' },
+        h('div', { className: 'cw-bar', role: 'img', 'aria-label': props.ariaLabel || t('costBar.aria') },
           parts.filter(function (p) { return num(p.value) > 0 }).map(function (p) {
             return h('div', {
               key: p.label,
               className: 'cw-bar-seg ' + (p.cls || ''),
               style: { width: (num(p.value) / total * 100).toFixed(2) + '%' },
-              title: p.label + '：¥' + fmtMoney(p.value) + '（' + fmtPct(num(p.value) / total) + '）',
+              title: p.label + ': ¥' + fmtMoney(p.value) + ' (' + fmtPct(num(p.value) / total) + ')',
             })
           })
         ),
@@ -122,55 +262,59 @@ window.__ModuleLoader__.load({
             h('i', { className: 'cw-dot ' + (p.cls || '') }),
             p.label, ' ',
             h('b', null, '¥' + fmtMoney(p.value)),
-            h('span', { className: 'cw-muted' }, '（' + fmtPct(num(p.value) / total) + '）')
+            h('span', { className: 'cw-muted' }, ' (' + fmtPct(num(p.value) / total) + ')')
           )
         }))
       )
     }
 
     function Loading(props) {
+      const t = useT()
       return h('div', { className: 'cw-center' },
         h('div', { className: 'cw-spinner' }),
-        h('div', null, props.text || '加载中…'),
+        h('div', null, props.text || t('loading.default')),
         props.hint ? h('div', { className: 'cw-muted cw-small' }, props.hint) : null
       )
     }
 
     function ErrorBox(props) {
+      const t = useT()
       return h('div', { className: 'cw-center' },
-        h('div', { className: 'cw-banner error' }, h('p', null, props.title || '加载失败'), h('p', { className: 'cw-small' }, props.message || '未知错误')),
-        props.onRetry ? h('button', { type: 'button', className: 'cw-btn primary', onClick: props.onRetry }, '重试') : null
+        h('div', { className: 'cw-banner error' }, h('p', null, props.title || t('common.loadFailed')), h('p', { className: 'cw-small' }, props.message || t('common.unknownError'))),
+        props.onRetry ? h('button', { type: 'button', className: 'cw-btn primary', onClick: props.onRetry }, t('common.retry')) : null
       )
     }
 
-    var SEVERITY_LABELS = { high: '高优先级', medium: '中优先级', low: '低优先级', info: '提示' }
+    var SEVERITY_LABELS = { high: 'severity.high', medium: 'severity.medium', low: 'severity.low', info: 'severity.info' }
     var SEVERITY_TONES = { high: 'bad', medium: 'warn', low: 'brand', info: 'neutral' }
-    var KIND_LABELS = {
-      'expensive-step': '单步费用',
-      'low-cache': '缓存命中',
-      'unpriced': '未定价模型',
-      'reference-pricing': '估算口径',
-      'concentration': '费用集中',
-      'tool-cost': '工具归因',
-      'tool-calls': '调用频率',
-      'tool-errors': '工具失败',
-      'retries': '模型重试',
+    var KIND_KEYS = {
+      'expensive-step': 'kind.expensive-step',
+      'low-cache': 'kind.low-cache',
+      'unpriced': 'kind.unpriced',
+      'reference-pricing': 'kind.reference-pricing',
+      'concentration': 'kind.concentration',
+      'tool-cost': 'kind.tool-cost',
+      'tool-calls': 'kind.tool-calls',
+      'tool-errors': 'kind.tool-errors',
+      'retries': 'kind.retries',
     }
 
     function SuggestionCard(props) {
+      const t = useT()
       const s = props.suggestion
+      const kindKey = KIND_KEYS[s.kind]
       return h('div', { className: 'cw-tip ' + (s.severity || 'info') },
         h('div', { className: 'cw-tip-body' },
           h('div', { className: 'cw-tip-top' },
-            h(Badge, { tone: SEVERITY_TONES[s.severity] || 'neutral' }, SEVERITY_LABELS[s.severity] || '提示'),
-            h(Badge, { tone: 'outline' }, KIND_LABELS[s.kind] || s.kind || '建议'),
-            num(s.impact) > 0 ? h('span', { className: 'cw-tip-impact' }, (s.impactLabel || '涉及费用') + ' ', h('b', null, '¥' + fmtMoney(s.impact))) : null
+            h(Badge, { tone: SEVERITY_TONES[s.severity] || 'neutral' }, t(SEVERITY_LABELS[s.severity] || 'severity.info')),
+            h(Badge, { tone: 'outline' }, kindKey ? t(kindKey) : (s.kind || t('severity.info'))),
+            num(s.impact) > 0 ? h('span', { className: 'cw-tip-impact' }, (s.impactLabel || t('sug.impactDefault')) + ' ', h('b', null, '¥' + fmtMoney(s.impact))) : null
           ),
           h('h4', { className: 'cw-tip-title' }, s.title || ''),
           h('p', { className: 'cw-tip-text' }, s.detail || ''),
-          s.action ? h('p', { className: 'cw-tip-action' }, h('b', null, '怎么做：'), s.action) : null,
+          s.action ? h('p', { className: 'cw-tip-action' }, h('b', null, t('sug.howto')), s.action) : null,
           s.sessionId && props.onOpenSession ? h('div', { className: 'cw-tip-foot' },
-            h('button', { type: 'button', className: 'cw-btn link', onClick: function () { props.onOpenSession(s.sessionId) } }, '查看该会话 →')
+            h('button', { type: 'button', className: 'cw-btn link', onClick: function () { props.onOpenSession(s.sessionId) } }, t('sug.openSession'))
           ) : null
         )
       )
@@ -179,6 +323,9 @@ window.__ModuleLoader__.load({
     // ---------- 总览 ----------
 
     function OverviewTab(props) {
+      const t = useT()
+      const lang = t.lang
+      const tk = function (v) { return fmtTokens(v, lang) }
       const data = props.data
       const totals = data.totals || {}
       const source = data.source || {}
@@ -199,55 +346,55 @@ window.__ModuleLoader__.load({
 
         h('div', { className: 'cw-cards' },
           h(Stat, {
-            label: '估算总费用（CNY）', value: '¥' + fmtMoney(totals.cost), accent: true,
-            sub: '已定价 ' + fmtInt(totals.pricedCalls) + ' 次 · 未定价 ' + fmtInt(totals.unpricedCalls) + ' 次',
-            title: '按日志 token × 单价估算，不是账单',
+            label: t('ov.totalCost'), value: '¥' + fmtMoney(totals.cost), accent: true,
+            sub: t('ov.pricedUnpriced', { priced: fmtInt(totals.pricedCalls), unpriced: fmtInt(totals.unpricedCalls) }),
+            title: t('ov.totalCostTitle'),
           }),
           h(Stat, {
-            label: '会话', value: fmtInt(totals.sessions),
-            sub: '有费用 ' + fmtInt(totals.sessionsWithCost) + ' 个 · 共 ' + fmtInt(totals.steps) + ' 步',
+            label: t('ov.sessions'), value: fmtInt(totals.sessions),
+            sub: t('ov.sessionsSub', { withCost: fmtInt(totals.sessionsWithCost), steps: fmtInt(totals.steps) }),
           }),
           h(Stat, {
-            label: '模型调用', value: fmtInt(totals.modelCalls),
-            sub: '重试 ' + fmtInt(totals.retries) + ' 次 · 无 usage ' + fmtInt(totals.usageMissing) + ' 次',
+            label: t('ov.modelCalls'), value: fmtInt(totals.modelCalls),
+            sub: t('ov.modelCallsSub', { retries: fmtInt(totals.retries), missing: fmtInt(totals.usageMissing) }),
           }),
           h(Stat, {
-            label: '缓存命中率', value: fmtPct(totals.cacheHitRate),
-            sub: '命中 ' + fmtTokens(totals.cacheReadTokens) + ' / 输入 ' + fmtTokens(prompt),
+            label: t('ov.cacheHit'), value: fmtPct(totals.cacheHitRate),
+            sub: t('ov.cacheHitSub', { hit: tk(totals.cacheReadTokens), prompt: tk(prompt) }),
           }),
           h(Stat, {
-            label: '工具调用', value: fmtInt(totals.toolCalls),
-            sub: '归因费用 ¥' + fmtMoney(totals.toolCost) + '（' + fmtPct(totals.toolCostShare) + '）',
-            title: '归因费用 = 发起该工具调用的那一步模型费用，按同一步的工具调用数均摊；不是工具自身的收费',
+            label: t('ov.toolCalls'), value: fmtInt(totals.toolCalls),
+            sub: t('ov.toolCallsSub', { cost: fmtMoney(totals.toolCost), share: fmtPct(totals.toolCostShare) }),
+            title: t('ov.toolCallsTitle'),
           }),
           h(Stat, {
-            label: '未定价 token 占比', value: fmtPct(totals.unpricedTokenShare),
-            sub: unpricedModels + ' 个模型 · ' + fmtTokens(totals.unpricedTokens) + ' token 未计入费用',
+            label: t('ov.unpricedShare'), value: fmtPct(totals.unpricedTokenShare),
+            sub: t('ov.unpricedSub', { models: unpricedModels, tokens: tk(totals.unpricedTokens) }),
           })
         ),
 
         h('div', { className: 'cw-grid-2' },
-          h(Section, { title: '费用构成', hint: '按“步骤是否调用工具”拆分' },
+          h(Section, { title: t('ov.breakdown'), hint: t('ov.breakdownHint') },
             h(CostBar, {
               parts: [
-                { label: '工具 / 插件归因', value: totals.toolCost, cls: 'cw-seg-1' },
-                { label: '对话生成（无工具步骤）', value: totals.chatCost, cls: 'cw-seg-2' },
+                { label: t('ov.partTool'), value: totals.toolCost, cls: 'cw-seg-1' },
+                { label: t('ov.partChat'), value: totals.chatCost, cls: 'cw-seg-2' },
               ],
-              ariaLabel: '费用构成：工具归因与对话生成',
+              ariaLabel: t('ov.breakdownAria'),
             }),
-            h('p', { className: 'cw-muted cw-small', style: { margin: '10px 0 0' } },
-              '工具归因 = 发起该工具调用的那一步模型费用，同一步有多个工具调用时均摊；没有工具调用的步骤归入“对话生成”。这只是归因口径，不是工具本身的收费。')
+            h('p', { className: 'cw-muted cw-small', style: { margin: '10px 0 0' } }, t('ov.breakdownNote'))
           ),
-          h(Section, { title: '每日估算费用', hint: days.length > 0 ? '最近 ' + days.length + ' 个有记录的日期 · 北京时间' : '暂无数据' },
-            days.length === 0 ? h('div', { className: 'cw-empty' }, '还没有带 usage 的记录。') :
+          h(Section, { title: t('ov.daily'), hint: days.length > 0 ? t('ov.dailyHint', { n: days.length }) : t('ov.noData') },
+            days.length === 0 ? h('div', { className: 'cw-empty' }, t('ov.noUsage')) :
               h('div', { className: 'cw-chart-wrap' },
-                h('div', { className: 'cw-chart', role: 'img', 'aria-label': '每日估算费用柱状图' },
+                h('div', { className: 'cw-chart', role: 'img', 'aria-label': t('ov.dailyAria') },
                   days.map(function (d) {
                     const cost = num(d.cost)
                     const height = cost > 0 && maxDayCost > 0 ? Math.max(4, Math.round(cost / maxDayCost * 86)) + '%' : '2px'
                     return h('div', {
                       key: d.day, className: 'cw-day',
-                      title: d.day + '：¥' + fmtMoney(cost) + ' · ' + fmtTokens(d.tokens) + ' token · ' + fmtInt(d.modelCalls) + ' 次模型调用' + (d.unpricedCalls > 0 ? ' · 其中 ' + d.unpricedCalls + ' 次未定价' : ''),
+                      title: t('ov.dailyTip', { day: d.day, cost: fmtMoney(cost), tokens: tk(d.tokens), calls: fmtInt(d.modelCalls) }) +
+                        (d.unpricedCalls > 0 ? t('ov.dailyTipUnpriced', { n: d.unpricedCalls }) : ''),
                     },
                       h('div', { className: 'cw-day-bar', style: { height: height, opacity: cost > 0 ? 0.86 : 0.3 } }),
                       h('div', { className: 'cw-day-label' }, String(d.day).slice(5))
@@ -259,76 +406,78 @@ window.__ModuleLoader__.load({
         ),
 
         h('div', { className: 'cw-grid-2' },
-          h(Section, { title: '模型费用 Top ' + topModels.length, hint: '条长按该模型费用相对最高者' },
-            topModels.length === 0 ? h('div', { className: 'cw-empty' }, '暂无模型记录。') :
+          h(Section, { title: t('ov.modelsTop', { n: topModels.length }), hint: t('ov.modelsTopHint') },
+            topModels.length === 0 ? h('div', { className: 'cw-empty' }, t('ov.noModels')) :
               h('div', { className: 'cw-kv' }, topModels.map(function (m) {
                 const w = Math.max(1, Math.round(num(m.cost) / maxModelCost * 100))
                 return h('div', { key: m.key, className: 'cw-kv-row' },
                   h('div', { className: 'cw-kv-name', title: m.key },
                     h('div', { style: { overflow: 'hidden', textOverflow: 'ellipsis' } }, m.key),
                     h('div', { className: 'cw-kv-sub', style: { marginLeft: 0 } },
-                      fmtInt(m.modelCalls) + ' 次 · 缓存命中 ' + fmtPct(m.cacheHitRate) + (num(m.unpricedCalls) > 0 ? ' · 未定价 ' + fmtInt(m.unpricedCalls) + ' 次' : '')
+                      t('ov.modelMeta', { calls: fmtInt(m.modelCalls), rate: fmtPct(m.cacheHitRate) }) +
+                      (num(m.unpricedCalls) > 0 ? t('ov.modelMetaUnpriced', { n: fmtInt(m.unpricedCalls) }) : '')
                     )
                   ),
                   h('div', { className: 'cw-kv-bar' }, h('i', { style: { width: w + '%' } })),
                   h('div', { className: 'cw-kv-val' }, '¥' + fmtMoney(m.cost), h('span', { className: 'cw-kv-sub' }, fmtPct(m.share)))
                 )
               })),
-            models.length > topModels.length ? h('p', { className: 'cw-muted cw-small', style: { margin: '10px 0 0' } }, '共 ' + models.length + ' 个模型/渠道组合，其余的在“会话”里逐个查看。') : null
+            models.length > topModels.length ? h('p', { className: 'cw-muted cw-small', style: { margin: '10px 0 0' } }, t('ov.modelsMore', { n: models.length })) : null
           ),
-          h(Section, { title: '最贵的会话 Top ' + topSessions.length, hint: '点击查看该会话的费用明细' },
-            topSessions.length === 0 ? h('div', { className: 'cw-empty' }, '暂无会话。') :
+          h(Section, { title: t('ov.topSessions', { n: topSessions.length }), hint: t('ov.topSessionsHint') },
+            topSessions.length === 0 ? h('div', { className: 'cw-empty' }, t('ov.noSessions')) :
               h('div', { className: 'cw-stack', style: { gap: '2px' } }, topSessions.map(function (s) {
                 return h('button', { key: s.id, type: 'button', className: 'cw-row-btn', onClick: function () { props.openSession(s.id) }, title: s.title || s.id },
-                  h('span', { className: 'cw-row-name' }, sessionLabel(s)),
-                  h('span', { className: 'cw-row-meta' }, fmtInt(s.modelCalls) + ' 次调用 · ' + fmtInt(s.toolCalls) + ' 次工具'),
+                  h('span', { className: 'cw-row-name' }, sessionLabel(s, t)),
+                  h('span', { className: 'cw-row-meta' }, t('ov.topSessionMeta', { calls: fmtInt(s.modelCalls), tools: fmtInt(s.toolCalls) })),
                   h('span', { className: 'cw-row-cost' }, '¥' + fmtMoney(s.cost))
                 )
               })),
             (data.sessions || []).length > 0 ? h('div', { style: { marginTop: '8px' } },
-              h('button', { type: 'button', className: 'cw-btn link', onClick: props.goSessions }, '查看全部 ' + data.sessions.length + ' 个会话 →')
+              h('button', { type: 'button', className: 'cw-btn link', onClick: props.goSessions }, t('ov.viewAll', { n: data.sessions.length }))
             ) : null
           )
         ),
 
         source.missing ? null : h('p', { className: 'cw-muted cw-small', style: { margin: 0 } },
-          '当前扫描：' + fmtInt(source.files) + ' 个会话文件，' + fmtInt(source.sessions) + ' 个会话，读取失败 ' + fmtInt(source.errors) + ' 个' +
-          (pricing.overrideCount > 0 ? ' · 自定义单价 ' + pricing.overrideCount + ' 条' : '')
+          t('ov.scanInfo', { files: fmtInt(source.files), sessions: fmtInt(source.sessions), errors: fmtInt(source.errors) }) +
+          (pricing.overrideCount > 0 ? t('ov.scanInfoOverrides', { n: pricing.overrideCount }) : '')
         )
       )
     }
 
     function PricingBanner(props) {
+      const t = useT()
       const data = props.data || {}
       const p = data.pricing || {}
       const src = data.source || {}
       return h('div', null,
         h('div', { className: 'cw-banner' },
-          h('p', null,
-            h('b', null, '估算口径：费用 = 日志 token × 单价，单位为人民币，不是账单。'),
-            ' 内置单价是 DeepSeek 官方峰谷参考价，只按模型族套用，第三方渠道的实际扣费可能不同；未定价模型只统计 token，不按 0 元计入。价格表最后核对：2026-12。'
-          ),
+          h('p', null, h('b', null, t('pricing.bold')), t('pricing.text')),
           h('p', { className: 'cw-muted cw-small' },
-            '自定义单价文件：', h('code', { className: 'cw-code' }, p.configPath || ''),
+            t('pricing.configFile'), h('code', { className: 'cw-code' }, p.configPath || ''),
             p.configFound
-              ? (num(p.overrideCount) > 0 ? ' · 已加载 ' + p.overrideCount + ' 条自定义单价' : ' · 已找到文件，暂无自定义单价')
-              : ' · 尚未创建（可选）'
+              ? (num(p.overrideCount) > 0 ? t('pricing.loaded', { n: p.overrideCount }) : t('pricing.foundNone'))
+              : t('pricing.notCreated')
           )
         ),
         p.error ? h('div', { className: 'cw-banner error', style: { marginTop: '8px' } },
-          h('p', null, '单价配置读取失败，当前继续使用内置参考价：', p.error)) : null,
+          h('p', null, t('pricing.readError'), p.error)) : null,
         p.warnings && p.warnings.length > 0 ? h('div', { className: 'cw-banner warn', style: { marginTop: '8px' } },
-          p.warnings.map(function (w, i) { return h('p', { key: i }, '单价配置提示：', w) })) : null,
+          p.warnings.map(function (w, i) { return h('p', { key: i }, t('pricing.warnPrefix'), w) })) : null,
         num(src.errors) > 0 ? h('div', { className: 'cw-banner warn', style: { marginTop: '8px' } },
-          h('p', null, '有 ' + src.errors + ' 个会话文件这次没有读取成功：下面展示的是其余会话，或这些会话上一次成功解析的结果。')) : null,
+          h('p', null, t('pricing.srcErrors', { n: src.errors }))) : null,
         src.missing ? h('div', { className: 'cw-banner warn', style: { marginTop: '8px' } },
-          h('p', null, '没有找到会话日志目录：', h('code', { className: 'cw-code' }, src.dir || ''), '。有会话记录后重新扫描即可。')) : null
+          h('p', null, t('pricing.missing'), h('code', { className: 'cw-code' }, src.dir || ''), t('pricing.missingAfter'))) : null
       )
     }
 
     // ---------- 会话列表 ----------
 
     function SessionsTab(props) {
+      const t = useT()
+      const lang = t.lang
+      const tk = function (v) { return fmtTokens(v, lang) }
       const [query, setQuery] = useState('')
       const [sort, setSort] = useState('cost')
       const sessions = props.data.sessions || []
@@ -336,7 +485,7 @@ window.__ModuleLoader__.load({
       const list = useMemo(function () {
         const q = query.trim().toLowerCase()
         const filtered = q ? sessions.filter(function (s) {
-          return (sessionLabel(s) + ' ' + s.id + ' ' + (s.workspace || '') + ' ' + (s.cwd || '')).toLowerCase().indexOf(q) !== -1
+          return (sessionLabel(s, t) + ' ' + s.id + ' ' + (s.workspace || '') + ' ' + (s.cwd || '')).toLowerCase().indexOf(q) !== -1
         }) : sessions.slice()
         const cmp = {
           cost: function (a, b) { return num(b.cost) - num(a.cost) || num(b.updatedAt) - num(a.updatedAt) },
@@ -346,7 +495,7 @@ window.__ModuleLoader__.load({
           tools: function (a, b) { return num(b.toolCalls) - num(a.toolCalls) },
         }
         return filtered.sort(cmp[sort] || cmp.cost)
-      }, [sessions, query, sort])
+      }, [sessions, query, sort, t])
 
       if (props.detailId) {
         return h(SessionDetailView, {
@@ -364,50 +513,51 @@ window.__ModuleLoader__.load({
         h('div', { className: 'cw-toolbar' },
           h('div', { className: 'cw-toolbar-group' },
             h('input', {
-              className: 'cw-input', type: 'search', placeholder: '搜索标题 / 会话 ID / 工作区', value: query,
-              'aria-label': '搜索会话', onChange: function (e) { setQuery(e.target.value) },
+              className: 'cw-input', type: 'search', placeholder: t('sess.searchPlaceholder'), value: query,
+              'aria-label': t('sess.searchAria'), onChange: function (e) { setQuery(e.target.value) },
             }),
-            h('select', { className: 'cw-select', value: sort, 'aria-label': '排序方式', onChange: function (e) { setSort(e.target.value) } },
-              h('option', { value: 'cost' }, '按费用从高到低'),
-              h('option', { value: 'recent' }, '按最近更新'),
-              h('option', { value: 'calls' }, '按模型调用次数'),
-              h('option', { value: 'tokens' }, '按 Token 总数'),
-              h('option', { value: 'tools' }, '按工具调用次数')
+            h('select', { className: 'cw-select', value: sort, 'aria-label': t('sess.sortAria'), onChange: function (e) { setSort(e.target.value) } },
+              h('option', { value: 'cost' }, t('sess.sort.cost')),
+              h('option', { value: 'recent' }, t('sess.sort.recent')),
+              h('option', { value: 'calls' }, t('sess.sort.calls')),
+              h('option', { value: 'tokens' }, t('sess.sort.tokens')),
+              h('option', { value: 'tools' }, t('sess.sort.tools'))
             )
           ),
-          h('span', { className: 'cw-muted cw-small' }, '显示 ' + list.length + ' / ' + sessions.length + ' 个会话 · 点击任意一行查看明细')
+          h('span', { className: 'cw-muted cw-small' }, t('sess.showing', { shown: list.length, total: sessions.length }))
         ),
         list.length === 0
-          ? h('div', { className: 'cw-card cw-empty' }, sessions.length === 0 ? '还没有会话记录。' : '没有匹配的会话，换个关键词试试。')
+          ? h('div', { className: 'cw-card cw-empty' }, sessions.length === 0 ? t('sess.empty') : t('sess.noMatch'))
           : h('div', { className: 'cw-table-wrap' },
               h('table', { className: 'cw-table clickable' },
                 h('thead', null, h('tr', null,
-                  h('th', null, '会话'),
-                  h('th', { className: 'num' }, '模型调用'),
-                  h('th', { className: 'num' }, '未命中输入'),
-                  h('th', { className: 'num' }, '缓存命中率'),
-                  h('th', { className: 'num' }, '输出'),
-                  h('th', { className: 'num' }, '工具调用'),
-                  h('th', { className: 'num' }, '费用（CNY）')
+                  h('th', null, t('sess.col.session')),
+                  h('th', { className: 'num' }, t('sess.col.calls')),
+                  h('th', { className: 'num' }, t('sess.col.missInput')),
+                  h('th', { className: 'num' }, t('sess.col.cacheHit')),
+                  h('th', { className: 'num' }, t('sess.col.output')),
+                  h('th', { className: 'num' }, t('sess.col.tools')),
+                  h('th', { className: 'num' }, t('sess.col.cost'))
                 )),
                 h('tbody', null, list.map(function (s) {
                   return h('tr', {
-                    key: s.id, tabIndex: 0, title: '查看《' + sessionLabel(s) + '》的费用明细',
+                    key: s.id, tabIndex: 0, title: t('sess.rowTitle', { title: sessionLabel(s, t) }),
                     onClick: function () { props.openSession(s.id) },
                     onKeyDown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); props.openSession(s.id) } },
                   },
                     h('td', null,
-                      h('div', { className: 'cw-sess-title', title: sessionLabel(s) }, sessionLabel(s)),
-                      h('div', { className: 'cw-sess-sub', title: s.cwd || s.id }, fmtDate(s.updatedAt, false) + ' · ' + (s.workspace || '未知工作区') + ' · ' + s.id.replace(/^session-/, '').slice(0, 8))
+                      h('div', { className: 'cw-sess-title', title: sessionLabel(s, t) }, sessionLabel(s, t)),
+                      h('div', { className: 'cw-sess-sub', title: s.cwd || s.id },
+                        fmtDate(s.updatedAt, false) + ' · ' + (s.workspace || t('common.workspaceUnknown')) + ' · ' + String(s.id || '').replace(/^session-/, '').slice(0, 8))
                     ),
                     h('td', { className: 'num' }, fmtInt(s.modelCalls)),
-                    h('td', { className: 'num' }, fmtTokens(num(s.inputTokens) + num(s.cacheWriteTokens))),
+                    h('td', { className: 'num' }, tk(num(s.inputTokens) + num(s.cacheWriteTokens))),
                     h('td', { className: 'num' }, fmtPct(s.cacheHitRate)),
-                    h('td', { className: 'num' }, fmtTokens(s.outputTokens)),
+                    h('td', { className: 'num' }, tk(s.outputTokens)),
                     h('td', { className: 'num' }, fmtInt(s.toolCalls)),
                     h('td', { className: 'num' },
                       h('span', { style: { fontWeight: 600 } }, '¥' + fmtMoney(s.cost)),
-                      num(s.unpricedCalls) > 0 ? h('div', { style: { marginTop: '2px' } }, h(Badge, { tone: 'warn' }, '未定价 ' + fmtInt(s.unpricedCalls) + ' 次')) : null
+                      num(s.unpricedCalls) > 0 ? h('div', { style: { marginTop: '2px' } }, h(Badge, { tone: 'warn' }, t('sess.unpricedBadge', { n: fmtInt(s.unpricedCalls) }))) : null
                     )
                   )
                 }))
@@ -419,19 +569,22 @@ window.__ModuleLoader__.load({
     // ---------- 单会话明细 ----------
 
     function SessionDetailView(props) {
+      const t = useT()
+      const lang = t.lang
+      const tk = function (v) { return fmtTokens(v, lang) }
       const data = props.data
       const backBar = h('div', { className: 'cw-toolbar' },
-        h('button', { type: 'button', className: 'cw-btn', onClick: props.onBack }, '← 返回会话列表'),
-        h('span', { className: 'cw-muted cw-small' }, '会话 ID：', h('span', { className: 'cw-mono' }, props.id))
+        h('button', { type: 'button', className: 'cw-btn', onClick: props.onBack }, t('detail.back')),
+        h('span', { className: 'cw-muted cw-small' }, t('detail.id'), h('span', { className: 'cw-mono' }, props.id))
       )
 
       if (props.loading && !data) {
-        return h('div', { className: 'cw-stack' }, backBar, h('div', { className: 'cw-card' }, h(Loading, { text: '正在读取会话明细…', hint: '可能触发一次增量扫描，请稍等' })))
+        return h('div', { className: 'cw-stack' }, backBar, h('div', { className: 'cw-card' }, h(Loading, { text: t('detail.loading'), hint: t('detail.loadingHint') })))
       }
       if (props.error && !data) {
-        return h('div', { className: 'cw-stack' }, backBar, h('div', { className: 'cw-card' }, h(ErrorBox, { title: '会话明细加载失败', message: props.error, onRetry: props.onRetry })))
+        return h('div', { className: 'cw-stack' }, backBar, h('div', { className: 'cw-card' }, h(ErrorBox, { title: t('detail.errorTitle'), message: props.error, onRetry: props.onRetry })))
       }
-      if (!data || !data.session) return h('div', { className: 'cw-stack' }, backBar, h('div', { className: 'cw-card cw-empty' }, '没有找到这个会话。'))
+      if (!data || !data.session) return h('div', { className: 'cw-stack' }, backBar, h('div', { className: 'cw-card cw-empty' }, t('detail.notFound')))
 
       const s = data.session
       const suggestions = data.suggestions || []
@@ -444,51 +597,66 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'cw-stack' },
         backBar,
         h('div', { className: 'cw-detail-head' },
-          h('h2', { className: 'cw-detail-title' }, sessionLabel(s)),
+          h('h2', { className: 'cw-detail-title' }, sessionLabel(s, t)),
           h('div', { className: 'cw-detail-meta' },
-            h('span', null, '工作区 ', h('b', { style: { fontWeight: 500 } }, s.workspace || '未知工作区'), s.cwd ? '（' + s.cwd + '）' : ''),
-            h('span', null, '创建 ' + fmtDate(s.createdAt)),
-            h('span', null, '更新 ' + fmtDate(s.updatedAt))
+            h('span', null, t('detail.workspace', { ws: s.workspace || t('common.workspaceUnknown') }), s.cwd ? ' (' + s.cwd + ')' : ''),
+            h('span', null, t('detail.created', { time: fmtDate(s.createdAt) })),
+            h('span', null, t('detail.updated', { time: fmtDate(s.updatedAt) }))
           ),
           h('div', { className: 'cw-detail-meta' },
-            num(s.unpricedCalls) > 0 ? h(Badge, { tone: 'warn' }, '未定价 ' + fmtInt(s.unpricedCalls) + ' 次调用') : null,
-            num(s.usageMissing) > 0 ? h(Badge, { tone: 'neutral' }, '无 usage ' + fmtInt(s.usageMissing) + ' 次') : null,
-            num(s.retries) > 0 ? h(Badge, { tone: 'neutral' }, '重试 ' + fmtInt(s.retries) + ' 次') : null,
-            num(s.failedAttempts) > 0 ? h(Badge, { tone: 'neutral' }, '失败尝试 ' + fmtInt(s.failedAttempts) + ' 次') : null
+            num(s.unpricedCalls) > 0 ? h(Badge, { tone: 'warn' }, t('detail.badgeUnpriced', { n: fmtInt(s.unpricedCalls) })) : null,
+            num(s.usageMissing) > 0 ? h(Badge, { tone: 'neutral' }, t('detail.badgeNoUsage', { n: fmtInt(s.usageMissing) })) : null,
+            num(s.retries) > 0 ? h(Badge, { tone: 'neutral' }, t('detail.badgeRetries', { n: fmtInt(s.retries) })) : null,
+            num(s.failedAttempts) > 0 ? h(Badge, { tone: 'neutral' }, t('detail.badgeFailed', { n: fmtInt(s.failedAttempts) })) : null
           )
         ),
 
         h('div', { className: 'cw-cards' },
-          h(Stat, { label: '该会话估算费用', value: '¥' + fmtMoney(s.cost), accent: true, sub: '已定价 ' + fmtInt(s.pricedCalls) + ' 次 · 未定价 ' + fmtInt(s.unpricedCalls) + ' 次' }),
-          h(Stat, { label: '模型调用', value: fmtInt(s.modelCalls), sub: '重试 ' + fmtInt(s.retries) + ' 次 · 失败尝试 ' + fmtInt(s.failedAttempts) + ' 次' }),
-          h(Stat, { label: '缓存命中率', value: fmtPct(prompt > 0 ? num(s.cacheReadTokens) / prompt : 0), sub: '命中 ' + fmtTokens(s.cacheReadTokens) + ' / 输入 ' + fmtTokens(prompt) }),
-          h(Stat, { label: '工具调用', value: fmtInt(s.toolCalls), sub: tools.length + ' 种 · 耗时 ' + fmtDur(s.toolMs) + ' · 出错 ' + fmtInt(s.toolErrors) + ' 次' }),
-          h(Stat, { label: 'Token 合计', value: fmtTokens(s.totalTokens), sub: '未命中 ' + fmtTokens(num(s.inputTokens) + num(s.cacheWriteTokens)) + ' · 输出 ' + fmtTokens(s.outputTokens) })
+          h(Stat, {
+            label: t('detail.cost'), value: '¥' + fmtMoney(s.cost), accent: true,
+            sub: t('detail.pricedSub', { priced: fmtInt(s.pricedCalls), unpriced: fmtInt(s.unpricedCalls) }),
+          }),
+          h(Stat, {
+            label: t('detail.modelCalls'), value: fmtInt(s.modelCalls),
+            sub: t('detail.modelCallsSub', { retries: fmtInt(s.retries), failed: fmtInt(s.failedAttempts) }),
+          }),
+          h(Stat, {
+            label: t('detail.cacheHit'), value: fmtPct(prompt > 0 ? num(s.cacheReadTokens) / prompt : 0),
+            sub: t('detail.cacheSub', { hit: tk(s.cacheReadTokens), prompt: tk(prompt) }),
+          }),
+          h(Stat, {
+            label: t('detail.toolCalls'), value: fmtInt(s.toolCalls),
+            sub: t('detail.toolSub', { types: tools.length, dur: fmtDur(s.toolMs, t), errors: fmtInt(s.toolErrors) }),
+          }),
+          h(Stat, {
+            label: t('detail.tokens'), value: tk(s.totalTokens),
+            sub: t('detail.tokensSub', { miss: tk(num(s.inputTokens) + num(s.cacheWriteTokens)), out: tk(s.outputTokens) }),
+          })
         ),
 
-        h(Section, { title: '该会话的费用构成', hint: '工具归因 = 发起调用的那一步模型费用，同一步多个工具调用时均摊' },
+        h(Section, { title: t('detail.breakdownTitle'), hint: t('detail.breakdownHint') },
           h(CostBar, {
             parts: [
-              { label: '工具 / 插件归因', value: s.toolCost, cls: 'cw-seg-1' },
-              { label: '对话生成（无工具步骤）', value: s.chatCost, cls: 'cw-seg-2' },
+              { label: t('ov.partTool'), value: s.toolCost, cls: 'cw-seg-1' },
+              { label: t('ov.partChat'), value: s.chatCost, cls: 'cw-seg-2' },
             ],
-            ariaLabel: '该会话费用构成',
+            ariaLabel: t('detail.breakdownAria'),
           })
         ),
 
         h('div', { className: 'cw-grid-2' },
-          h(Section, { title: '模型构成', hint: models.length + ' 个模型/渠道' },
-            models.length === 0 ? h('div', { className: 'cw-empty' }, '没有模型记录。') :
+          h(Section, { title: t('detail.modelsTitle'), hint: t('detail.modelsHint', { n: models.length }) },
+            models.length === 0 ? h('div', { className: 'cw-empty' }, t('detail.noModels')) :
               h('div', { className: 'cw-table-wrap' },
                 h('table', { className: 'cw-table' },
-                  h('thead', null, h('tr', null, h('th', null, '模型 / 渠道'), h('th', { className: 'num' }, '调用'), h('th', { className: 'num' }, '费用'))),
+                  h('thead', null, h('tr', null, h('th', null, t('detail.col.model')), h('th', { className: 'num' }, t('detail.col.calls')), h('th', { className: 'num' }, t('detail.col.cost')))),
                   h('tbody', null, models.map(function (m) {
                     return h('tr', { key: m.key },
                       h('td', null,
                         h('div', { style: { fontWeight: 500, overflowWrap: 'anywhere' } }, m.key),
                         h('div', { className: 'cw-sess-sub', style: { maxWidth: 'none', whiteSpace: 'normal' } },
-                          '未命中 ' + fmtTokens(num(m.inputTokens) + num(m.cacheWriteTokens)) + ' · 缓存 ' + fmtTokens(m.cacheReadTokens) + ' · 输出 ' + fmtTokens(m.outputTokens) +
-                          (num(m.unpricedCalls) > 0 ? ' · 未定价 ' + fmtInt(m.unpricedCalls) + ' 次' : '')
+                          t('detail.modelMeta', { miss: tk(num(m.inputTokens) + num(m.cacheWriteTokens)), cache: tk(m.cacheReadTokens), out: tk(m.outputTokens) }) +
+                          (num(m.unpricedCalls) > 0 ? t('detail.modelUnpriced', { n: fmtInt(m.unpricedCalls) }) : '')
                         )
                       ),
                       h('td', { className: 'num' }, fmtInt(m.modelCalls)),
@@ -498,23 +666,23 @@ window.__ModuleLoader__.load({
                 )
               )
           ),
-          h(Section, { title: '工具 / 插件费用归因', hint: tools.length + ' 种工具 · 合计 ¥' + fmtMoney(s.toolCost) },
-            tools.length === 0 ? h('div', { className: 'cw-empty' }, '这个会话没有调用工具。') :
+          h(Section, { title: t('detail.toolsTitle'), hint: t('detail.toolsHint', { types: tools.length, cost: fmtMoney(s.toolCost) }) },
+            tools.length === 0 ? h('div', { className: 'cw-empty' }, t('detail.noTools')) :
               h('div', { className: 'cw-table-wrap' },
                 h('table', { className: 'cw-table' },
                   h('thead', null, h('tr', null,
-                    h('th', null, '工具 / 插件'), h('th', { className: 'num' }, '调用'), h('th', { className: 'num' }, '出错'), h('th', { className: 'num' }, '归因费用')
+                    h('th', null, t('detail.col.tool')), h('th', { className: 'num' }, t('detail.col.calls')), h('th', { className: 'num' }, t('detail.col.errors')), h('th', { className: 'num' }, t('detail.col.attrCost'))
                   )),
-                  h('tbody', null, tools.map(function (t) {
-                    return h('tr', { key: t.name },
+                  h('tbody', null, tools.map(function (tl) {
+                    return h('tr', { key: tl.name },
                       h('td', null,
-                        h('span', { style: { fontWeight: 500, overflowWrap: 'anywhere' } }, t.name),
-                        t.name.indexOf('mcp__') === 0 ? ' ' : null,
-                        t.name.indexOf('mcp__') === 0 ? h(Badge, { tone: 'brand' }, 'MCP') : null
+                        h('span', { style: { fontWeight: 500, overflowWrap: 'anywhere' } }, tl.name),
+                        String(tl.name).indexOf('mcp__') === 0 ? ' ' : null,
+                        String(tl.name).indexOf('mcp__') === 0 ? h(Badge, { tone: 'brand' }, t('tools.badgeMcp')) : null
                       ),
-                      h('td', { className: 'num' }, fmtInt(t.calls)),
-                      h('td', { className: 'num' }, num(t.errors) > 0 ? h('span', { style: { color: 'var(--cw-warn)' } }, fmtInt(t.errors)) : '0'),
-                      h('td', { className: 'num', style: { fontWeight: 600 } }, '¥' + fmtMoney(t.cost))
+                      h('td', { className: 'num' }, fmtInt(tl.calls)),
+                      h('td', { className: 'num' }, num(tl.errors) > 0 ? h('span', { style: { color: 'var(--cw-warn)' } }, fmtInt(tl.errors)) : '0'),
+                      h('td', { className: 'num', style: { fontWeight: 600 } }, '¥' + fmtMoney(tl.cost))
                     )
                   }))
                 )
@@ -522,38 +690,46 @@ window.__ModuleLoader__.load({
           )
         ),
 
-        h(Section, { title: '最贵的步骤', hint: steps.length === 0 ? '没有步骤记录' : '展示最贵的 ' + topSteps.length + ' 步（共 ' + fmtInt(s.totalSteps || steps.length) + ' 步）' },
-          topSteps.length === 0 ? h('div', { className: 'cw-empty' }, '没有可展示的步骤。') :
+        h(Section, {
+          title: t('detail.stepsTitle'),
+          hint: steps.length === 0 ? t('detail.stepsHintNone') : t('detail.stepsHint', { shown: topSteps.length, total: fmtInt(s.totalSteps || steps.length) }),
+        },
+          topSteps.length === 0 ? h('div', { className: 'cw-empty' }, t('detail.noSteps')) :
             h('div', { className: 'cw-table-wrap' },
               h('table', { className: 'cw-table' },
                 h('thead', null, h('tr', null,
-                  h('th', { className: 'num' }, '#'),
-                  h('th', null, '步骤'),
-                  h('th', null, '模型 / 渠道'),
-                  h('th', { className: 'num' }, '未命中输入'),
-                  h('th', { className: 'num' }, '缓存读取'),
-                  h('th', { className: 'num' }, '输出'),
-                  h('th', null, '工具（均摊）'),
-                  h('th', { className: 'num' }, '这一步费用')
+                  h('th', { className: 'num' }, t('detail.step.colIndex')),
+                  h('th', null, t('detail.step.colStep')),
+                  h('th', null, t('detail.step.colModel')),
+                  h('th', { className: 'num' }, t('detail.step.colMissInput')),
+                  h('th', { className: 'num' }, t('detail.step.colCacheRead')),
+                  h('th', { className: 'num' }, t('detail.step.colOutput')),
+                  h('th', null, t('detail.step.colTools')),
+                  h('th', { className: 'num' }, t('detail.step.colCost'))
                 )),
                 h('tbody', null, topSteps.map(function (st, i) {
                   const uniq = Array.from(new Set(st.tools || []))
-                  const toolText = uniq.length === 0 ? '—' : uniq.length > 2 ? uniq.slice(0, 2).join('、') + ' 等 ' + uniq.length + ' 个' : uniq.join('、')
-                  const stepText = (st.turn !== null && st.turn !== undefined && st.step !== null && st.step !== undefined) ? '第 ' + st.turn + ' 轮 · 第 ' + st.step + ' 步' : '单独一步'
+                  const toolText = uniq.length === 0 ? '—'
+                    : uniq.length > 2 ? t('detail.step.toolsMore', { list: joinList(uniq.slice(0, 2), lang), n: uniq.length })
+                    : joinList(uniq, lang)
+                  const hasTurn = st.turn !== null && st.turn !== undefined && st.step !== null && st.step !== undefined
+                  const stepText = hasTurn ? t('detail.step.label', { turn: st.turn, step: st.step }) : t('detail.step.single')
                   return h('tr', { key: st.key },
                     h('td', { className: 'num cw-muted' }, String(i + 1)),
                     h('td', { style: { whiteSpace: 'nowrap' } }, stepText),
                     h('td', { style: { overflowWrap: 'anywhere' } }, st.modelKey || '—'),
-                    h('td', { className: 'num' }, fmtTokens(num(st.inputTokens) + num(st.cacheWriteTokens))),
-                    h('td', { className: 'num' }, fmtTokens(st.cacheReadTokens)),
-                    h('td', { className: 'num' }, fmtTokens(st.outputTokens)),
+                    h('td', { className: 'num' }, tk(num(st.inputTokens) + num(st.cacheWriteTokens))),
+                    h('td', { className: 'num' }, tk(st.cacheReadTokens)),
+                    h('td', { className: 'num' }, tk(st.outputTokens)),
                     h('td', null,
-                      h('div', { className: 'cw-step-tools', title: uniq.length > 0 ? uniq.join('、') : '' }, toolText),
-                      (st.tools || []).length > 0 && num(st.cost) > 0 ? h('div', { className: 'cw-sess-sub', style: { maxWidth: 'none' } }, '每步归因 ¥' + fmtMoney(st.perToolShare) + ' × ' + st.tools.length) : null
+                      h('div', { className: 'cw-step-tools', title: uniq.length > 0 ? joinList(uniq, lang) : '' }, toolText),
+                      (st.tools || []).length > 0 && num(st.cost) > 0
+                        ? h('div', { className: 'cw-sess-sub', style: { maxWidth: 'none' } }, t('detail.step.perTool', { share: fmtMoney(st.perToolShare), n: st.tools.length }))
+                        : null
                     ),
                     h('td', { className: 'num' },
                       h('span', { style: { fontWeight: 600 } }, '¥' + fmtMoney(st.cost)),
-                      st.priced === false ? h('div', { style: { marginTop: '2px' } }, h(Badge, { tone: 'warn' }, '含未定价')) : null
+                      st.priced === false ? h('div', { style: { marginTop: '2px' } }, h(Badge, { tone: 'warn' }, t('detail.step.unpriced'))) : null
                     )
                   )
                 }))
@@ -561,7 +737,7 @@ window.__ModuleLoader__.load({
             )
         ),
 
-        suggestions.length > 0 ? h(Section, { title: '这个会话的优化提示', hint: '只列出直接关联本会话的建议' },
+        suggestions.length > 0 ? h(Section, { title: t('detail.tipsTitle'), hint: t('detail.tipsHint') },
           h('div', { className: 'cw-stack', style: { gap: '10px' } }, suggestions.map(function (sug) {
             return h(SuggestionCard, { key: sug.id, suggestion: sug, onOpenSession: null })
           }))
@@ -572,99 +748,233 @@ window.__ModuleLoader__.load({
     // ---------- 工具与插件 ----------
 
     function ToolsTab(props) {
+      const t = useT()
       const tools = props.data.tools || []
       const [query, setQuery] = useState('')
       const totals = props.data.totals || {}
       const list = useMemo(function () {
         const q = query.trim().toLowerCase()
-        return q ? tools.filter(function (t) { return String(t.name).toLowerCase().indexOf(q) !== -1 }) : tools
+        return q ? tools.filter(function (tl) { return String(tl.name).toLowerCase().indexOf(q) !== -1 }) : tools
       }, [tools, query])
 
-      const attributed = tools.reduce(function (sum, t) { return sum + num(t.cost) }, 0)
-      const maxCost = tools.reduce(function (m, t) { return Math.max(m, num(t.cost)) }, 0)
+      const attributed = tools.reduce(function (sum, tl) { return sum + num(tl.cost) }, 0)
+      const maxCost = tools.reduce(function (m, tl) { return Math.max(m, num(tl.cost)) }, 0)
 
       return h('div', { className: 'cw-stack' },
         h('div', { className: 'cw-banner' },
           h('p', null,
-            h('b', null, '费用归因口径：'), '工具 / 插件名下的费用，是“发起该工具调用的那一步模型费用”。同一步发了多个工具调用时按调用次数均摊，没有调用工具的步骤归入“对话生成”。',
-            ' 这不是工具自身的收费（例如插件自己的订阅费、MCP 服务费不在日志里）。'
+            h('b', null, t('tools.bannerBold')), t('tools.bannerText'), t('tools.bannerText2')
           ),
           h('p', { className: 'cw-muted cw-small' },
-            '名称以 mcp__ 开头的是 MCP 工具；其余工具在日志里无法区分是内置还是插件提供，统一标为“工具 / 插件”。共 ' + tools.length + ' 个名称，合计归因 ¥' + fmtMoney(attributed) + '。'
+            t('tools.bannerSmall', { n: tools.length, cost: fmtMoney(attributed) })
           )
         ),
         h('div', { className: 'cw-toolbar' },
           h('div', { className: 'cw-toolbar-group' },
             h('input', {
-              className: 'cw-input', type: 'search', placeholder: '搜索工具 / 插件名，例如 pwsh、mcp__', value: query,
-              'aria-label': '搜索工具或插件', onChange: function (e) { setQuery(e.target.value) },
+              className: 'cw-input', type: 'search', placeholder: t('tools.searchPlaceholder'), value: query,
+              'aria-label': t('tools.searchAria'), onChange: function (e) { setQuery(e.target.value) },
             })
           ),
-          h('span', { className: 'cw-muted cw-small' }, '显示 ' + list.length + ' / ' + tools.length + ' 个 · 按归因费用从高到低')
+          h('span', { className: 'cw-muted cw-small' }, t('tools.showing', { shown: list.length, total: tools.length }))
         ),
         list.length === 0
-          ? h('div', { className: 'cw-card cw-empty' }, tools.length === 0 ? '还没有工具调用记录。' : '没有匹配的工具，换个关键词试试。')
+          ? h('div', { className: 'cw-card cw-empty' }, tools.length === 0 ? t('tools.empty') : t('tools.noMatch'))
           : h('div', { className: 'cw-table-wrap' },
               h('table', { className: 'cw-table' },
                 h('thead', null, h('tr', null,
-                  h('th', { className: 'num' }, '#'),
-                  h('th', null, '工具 / 插件'),
-                  h('th', null, '类型'),
-                  h('th', { className: 'num' }, '调用次数'),
-                  h('th', { className: 'num' }, '出错'),
-                  h('th', { className: 'num' }, '平均耗时'),
-                  h('th', { className: 'num' }, '涉及会话'),
-                  h('th', { className: 'num' }, '归因费用'),
-                  h('th', null, '占总费用')
+                  h('th', { className: 'num' }, t('tools.col.index')),
+                  h('th', null, t('tools.col.name')),
+                  h('th', null, t('tools.col.kind')),
+                  h('th', { className: 'num' }, t('tools.col.calls')),
+                  h('th', { className: 'num' }, t('tools.col.errors')),
+                  h('th', { className: 'num' }, t('tools.col.avg')),
+                  h('th', { className: 'num' }, t('tools.col.sessions')),
+                  h('th', { className: 'num' }, t('tools.col.attrCost')),
+                  h('th', null, t('tools.col.share'))
                 )),
-                h('tbody', null, list.map(function (t, i) {
-                  const shareW = maxCost > 0 ? Math.max(0, Math.round(num(t.cost) / maxCost * 100)) : 0
-                  const errTone = num(t.errorRate) >= 0.2 && num(t.errors) >= 2
-                  return h('tr', { key: t.name },
+                h('tbody', null, list.map(function (tl, i) {
+                  const shareW = maxCost > 0 ? Math.max(0, Math.round(num(tl.cost) / maxCost * 100)) : 0
+                  const errTone = num(tl.errorRate) >= 0.2 && num(tl.errors) >= 2
+                  return h('tr', { key: tl.name },
                     h('td', { className: 'num cw-muted' }, String(i + 1)),
-                    h('td', { style: { fontWeight: 600, overflowWrap: 'anywhere' } }, t.name),
-                    h('td', null, t.kind === 'mcp' ? h(Badge, { tone: 'brand' }, 'MCP') : h(Badge, { tone: 'outline' }, '工具 / 插件')),
-                    h('td', { className: 'num' }, fmtInt(t.calls)),
+                    h('td', { style: { fontWeight: 600, overflowWrap: 'anywhere' } }, tl.name),
+                    h('td', null, tl.kind === 'mcp' ? h(Badge, { tone: 'brand' }, t('tools.badgeMcp')) : h(Badge, { tone: 'outline' }, t('tools.badgeTool'))),
+                    h('td', { className: 'num' }, fmtInt(tl.calls)),
                     h('td', { className: 'num' }, errTone
-                      ? h('span', { style: { color: 'var(--cw-warn)', fontWeight: 600 } }, fmtInt(t.errors) + '（' + fmtPct(t.errorRate) + '）')
-                      : fmtInt(t.errors) + (num(t.calls) > 0 ? '（' + fmtPct(t.errorRate) + '）' : '')),
-                    h('td', { className: 'num' }, fmtDur(t.avgMs)),
-                    h('td', { className: 'num' }, fmtInt(t.sessions)),
-                    h('td', { className: 'num', style: { fontWeight: 600 } }, '¥' + fmtMoney(t.cost)),
+                      ? h('span', { style: { color: 'var(--cw-warn)', fontWeight: 600 } }, fmtInt(tl.errors) + ' (' + fmtPct(tl.errorRate) + ')')
+                      : fmtInt(tl.errors) + (num(tl.calls) > 0 ? ' (' + fmtPct(tl.errorRate) + ')' : '')),
+                    h('td', { className: 'num' }, fmtDur(tl.avgMs, t)),
+                    h('td', { className: 'num' }, fmtInt(tl.sessions)),
+                    h('td', { className: 'num', style: { fontWeight: 600 } }, '¥' + fmtMoney(tl.cost)),
                     h('td', null,
                       h('div', { className: 'cw-share-cell' },
                         h('div', { className: 'cw-kv-bar' }, h('i', { style: { width: shareW + '%' } })),
-                        h('span', null, fmtPct(t.share))
+                        h('span', null, fmtPct(tl.share))
                       )
                     )
                   )
                 }))
               )
             ),
-        num(totals.cost) === 0 ? h('p', { className: 'cw-muted cw-small', style: { margin: 0 } }, '目前没有已定价费用；给模型配置单价或覆盖价后，这里的归因费用才有意义。') : null
+        num(totals.cost) === 0 ? h('p', { className: 'cw-muted cw-small', style: { margin: 0 } }, t('tools.noCost')) : null
       )
     }
 
     // ---------- 优化建议 ----------
 
     function SuggestionsTab(props) {
+      const t = useT()
       const list = props.data.suggestions || []
       return h('div', { className: 'cw-stack' },
         h('div', { className: 'cw-banner' },
-          h('p', null,
-            h('b', null, '这些建议来自你本机的真实会话数据'), '，按优先级排序。带金额的建议是估算或上界（例如“未命中全命中最多可省”），不是承诺一定能省到；点“查看该会话”可以直接跳到对应明细。'
-          )
+          h('p', null, h('b', null, t('tips.bannerBold')), t('tips.bannerText'))
         ),
         list.length === 0
-          ? h('div', { className: 'cw-card cw-empty' }, '暂时没有发现明显的优化点，继续保持。')
+          ? h('div', { className: 'cw-card cw-empty' }, t('tips.empty'))
           : list.map(function (s) { return h(SuggestionCard, { key: s.id, suggestion: s, onOpenSession: props.openSession }) })
+      )
+    }
+
+    // ---------- 设置 ----------
+
+    // 下拉框可选项：以服务端给的列表为准；如果当前保存的值不在列表里（例如手动改过设置文件），补进去并保持升序。
+    function optionList(options, current, fallback) {
+      const source = Array.isArray(options) && options.length > 0 ? options : fallback
+      const list = source.map(Number).filter(function (v) { return Number.isFinite(v) && v >= 0 })
+      const cur = Number(current)
+      if (Number.isFinite(cur) && cur >= 0 && list.indexOf(cur) === -1) list.push(cur)
+      return list.sort(function (a, b) { return a - b })
+    }
+
+    function nativeName(code) {
+      for (let i = 0; i < LANGS.length; i++) if (LANGS[i].code === code) return LANGS[i].native
+      return code
+    }
+
+    function SettingsTab(props) {
+      const t = useT()
+      const settings = props.settings || DEFAULT_SETTINGS
+      const meta = props.meta || {}
+      const [form, setForm] = useState({ language: settings.language, refreshIntervalSec: settings.refreshIntervalSec, cacheTtlSec: settings.cacheTtlSec })
+      const [saving, setSaving] = useState(false)
+      const [status, setStatus] = useState(null) // { ok: true } | { ok: false, error }
+
+      useEffect(function () {
+        setForm({ language: settings.language, refreshIntervalSec: settings.refreshIntervalSec, cacheTtlSec: settings.cacheTtlSec })
+      }, [settings])
+
+      const refreshOptions = optionList(meta.options && meta.options.refreshIntervalSec, form.refreshIntervalSec, [0, 10, 15, 30, 60, 120, 300, 600])
+      const ttlOptions = optionList(meta.options && meta.options.cacheTtlSec, form.cacheTtlSec, [0, 10, 30, 60, 120, 300])
+      const defaults = meta.defaults || DEFAULT_SETTINGS
+
+      const secText = function (value, zeroKey) {
+        const v = num(value)
+        if (v === 0) return t(zeroKey)
+        if (v >= 60 && v % 60 === 0) return t('set.minute', { n: v / 60 })
+        return t('set.second', { n: v })
+      }
+
+      const langText = function (language) {
+        if (!language || language === 'auto') return t('set.langAuto') + ' (' + nativeName(t.lang) + ')'
+        return nativeName(language) + ' (' + language + ')'
+      }
+
+      const setField = function (key) {
+        return function (e) {
+          const value = e.target.value
+          setForm(function (prev) { const next = { ...prev }; next[key] = value; return next })
+          setStatus(null)
+        }
+      }
+
+      const save = async function (patch) {
+        if (saving) return
+        setSaving(true)
+        setStatus(null)
+        let result = null
+        try { result = await props.onSave(patch) } catch (e) { result = { ok: false, error: String((e && e.message) || e) } }
+        setSaving(false)
+        if (result && result.ok) setStatus({ ok: true })
+        else setStatus({ ok: false, error: (result && result.error) || '' })
+      }
+
+      const dirty = form.language !== settings.language ||
+        num(form.refreshIntervalSec) !== num(settings.refreshIntervalSec) ||
+        num(form.cacheTtlSec) !== num(settings.cacheTtlSec)
+
+      const row = function (name, hint, control) {
+        return h('div', { className: 'cw-set-row' },
+          h('div', null,
+            h('div', { className: 'cw-set-name' }, name),
+            h('div', { className: 'cw-set-hint' }, hint)
+          ),
+          control
+        )
+      }
+
+      return h('div', { className: 'cw-stack' },
+        h('div', { className: 'cw-banner' }, h('p', null, t('set.intro'))),
+        (meta.warnings || []).map(function (w, i) {
+          return h('div', { key: i, className: 'cw-banner warn' }, h('p', null, w))
+        }),
+        meta.error ? h('div', { className: 'cw-banner warn' }, h('p', null, meta.error)) : null,
+
+        h(Section, { title: t('set.title'), hint: t('set.current', { lang: langText(settings.language), refresh: secText(settings.refreshIntervalSec, 'set.refreshOff'), ttl: secText(settings.cacheTtlSec, 'set.ttlZero') }) },
+          h('div', { className: 'cw-set' },
+            row(t('set.language'), t('set.languageHint'),
+              h('select', { className: 'cw-select', value: form.language, 'aria-label': t('set.language'), onChange: setField('language') },
+                h('option', { value: 'auto' }, t('set.langAuto')),
+                LANGS.map(function (l) { return h('option', { key: l.code, value: l.code }, l.native + ' (' + l.code + ')') })
+              )
+            ),
+            row(t('set.refresh'), t('set.refreshHint'),
+              h('select', { className: 'cw-select', value: String(form.refreshIntervalSec), 'aria-label': t('set.refresh'), onChange: setField('refreshIntervalSec') },
+                refreshOptions.map(function (v) {
+                  return h('option', { key: v, value: String(v) }, secText(v, 'set.refreshOff'))
+                })
+              )
+            ),
+            row(t('set.ttl'), t('set.ttlHint'),
+              h('select', { className: 'cw-select', value: String(form.cacheTtlSec), 'aria-label': t('set.ttl'), onChange: setField('cacheTtlSec') },
+                ttlOptions.map(function (v) {
+                  return h('option', { key: v, value: String(v) }, secText(v, 'set.ttlZero'))
+                })
+              )
+            ),
+            h('div', { className: 'cw-set-actions' },
+              h('button', {
+                type: 'button', className: 'cw-btn primary', disabled: saving || !dirty,
+                onClick: function () {
+                  save({ language: form.language, refreshIntervalSec: num(form.refreshIntervalSec), cacheTtlSec: num(form.cacheTtlSec) })
+                },
+              }, saving ? t('set.saving') : t('set.save')),
+              h('button', {
+                type: 'button', className: 'cw-btn', disabled: saving,
+                onClick: function () {
+                  save({ language: defaults.language, refreshIntervalSec: defaults.refreshIntervalSec, cacheTtlSec: defaults.cacheTtlSec })
+                },
+              }, t('set.reset')),
+              status && status.ok ? h('span', { className: 'cw-set-status' }, t('set.saved')) : null
+            ),
+            status && !status.ok
+              ? h('div', { className: 'cw-banner error' }, h('p', null, t('set.invalid', { error: status.error || t('common.unknownError') })))
+              : null,
+            h('div', { className: 'cw-set-meta' },
+              t('set.file'), meta.settingsPath ? h('code', { className: 'cw-code' }, meta.settingsPath) : '—'
+            )
+          )
+        )
       )
     }
 
     // ---------- 主面板 ----------
 
-    function Page(props) {
-      const t = typeof props.t === 'function' ? props.t : function (key) { return DICTIONARIES.zh[key] || key }
+    function Page() {
+      const [locale, setLocale] = useState({ lang: 'zh-CN', messages: null })
+      const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+      const [settingsMeta, setSettingsMeta] = useState({ defaults: DEFAULT_SETTINGS, options: {}, settingsPath: '', error: null, warnings: [] })
+      const [booted, setBooted] = useState(false)
       const [overview, setOverview] = useState(null)
       const [loading, setLoading] = useState(true)
       const [refreshing, setRefreshing] = useState(false)
@@ -676,59 +986,144 @@ window.__ModuleLoader__.load({
       const [detailError, setDetailError] = useState('')
       const overviewBusyRef = useRef(false)
       const detailIdRef = useRef(null)
+      const langRef = useRef('zh-CN')
+      const localeReqRef = useRef(0)
+      const settingsRef = useRef(DEFAULT_SETTINGS)
+
+      const t = useMemo(function () { return makeT(locale.lang, locale.messages) }, [locale])
+
+      // 切换界面语言：按设置解析出实际语言（auto 时看浏览器 / 系统语言），拉取字典并更新侧栏名称。
+      const applyLocale = useCallback(async function (language) {
+        const target = resolveLang(language)
+        langRef.current = target
+        const req = ++localeReqRef.current
+        let messages = null
+        try { messages = await fetchMessages(target) } catch (e) { messages = null }
+        if (req !== localeReqRef.current) return
+        if (!messages && target !== 'zh-CN') {
+          try { messages = await fetchMessages('zh-CN') } catch (e) { messages = null }
+          if (req !== localeReqRef.current) return
+        }
+        i18n.set(target, messages)
+        setLocale({ lang: target, messages: messages })
+      }, [])
 
       const loadOverview = useCallback(async function (force, silent) {
         if (overviewBusyRef.current && !force) return
         overviewBusyRef.current = true
+        const reqLang = langRef.current
         if (force) setRefreshing(true)
         else if (!silent) setLoading(true)
+        let data = null
+        let message = ''
         try {
-          const res = await fetch(API + '/api/overview' + (force ? '?refresh=1' : ''), { cache: 'no-store' })
-          let data = null
-          try { data = await res.json() } catch (e) { data = null }
-          if (!res.ok || !data || data.ok !== true) throw new Error((data && data.error) || ('HTTP ' + res.status))
+          const res = await fetch(API + '/api/overview?lang=' + encodeURIComponent(reqLang) + (force ? '&refresh=1' : ''), { cache: 'no-store' })
+          let json = null
+          try { json = await res.json() } catch (e) { json = null }
+          if (!res.ok || !json || json.ok !== true) throw new Error((json && json.error) || ('HTTP ' + res.status))
+          data = json
+        } catch (e) {
+          message = String((e && e.message) || e)
+        }
+        overviewBusyRef.current = false
+        if (force) setRefreshing(false)
+        if (reqLang !== langRef.current) {
+          // 等待期间切换了语言：丢弃旧语言的结果，按新语言重新拉取一次。
+          loadOverview(false, true)
+          return
+        }
+        setLoading(false)
+        if (data) {
           setOverview(data)
           setError('')
-        } catch (e) {
-          if (!silent) setError(String((e && e.message) || e))
-        } finally {
-          overviewBusyRef.current = false
-          if (force) setRefreshing(false)
-          setLoading(false)
+        } else if (!silent) {
+          setError(message)
         }
       }, [])
 
-      useEffect(function () {
-        loadOverview(false, false)
-      }, [loadOverview])
-
-      useEffect(function () {
-        const timer = setInterval(function () {
-          if (typeof document === 'undefined' || document.visibilityState === 'visible') loadOverview(false, true)
-        }, 30000)
-        return function () { clearInterval(timer) }
-      }, [loadOverview])
-
-      const openSession = useCallback(async function (id) {
+      const fetchDetail = useCallback(async function (id, silent) {
         if (!id) return
         detailIdRef.current = id
+        if (!silent) {
+          setDetailData(null)
+          setDetailError('')
+          setDetailLoading(true)
+        }
+        const reqLang = langRef.current
+        let data = null
+        let message = ''
+        try {
+          const res = await fetch(API + '/api/session?id=' + encodeURIComponent(id) + '&lang=' + encodeURIComponent(reqLang), { cache: 'no-store' })
+          let json = null
+          try { json = await res.json() } catch (e) { json = null }
+          if (!res.ok || !json || json.ok !== true) throw new Error((json && json.error) || ('HTTP ' + res.status))
+          data = json
+        } catch (e) {
+          message = String((e && e.message) || e)
+        }
+        if (detailIdRef.current !== id) return
+        if (data) {
+          setDetailData(data)
+        } else if (!silent && reqLang === langRef.current) {
+          setDetailError(message)
+        }
+        if (!silent) setDetailLoading(false)
+        // 请求期间语言变了：用当前语言再取一次（有旧数据时静默替换，没有就重新走加载态）。
+        if (reqLang !== langRef.current && detailIdRef.current === id) fetchDetail(id, data !== null)
+      }, [])
+
+      // 启动：先读设置，按设置的语言加载字典，再拉数据。
+      useEffect(function () {
+        let cancelled = false
+        ;(async function () {
+          let data = null
+          try {
+            const res = await fetch(API + '/api/settings', { cache: 'no-store' })
+            let json = null
+            try { json = await res.json() } catch (e) { json = null }
+            if (res.ok && json && json.ok === true) data = json
+          } catch (e) { data = null }
+          if (cancelled) return
+          if (data) {
+            const next = { ...DEFAULT_SETTINGS, ...(data.settings || {}) }
+            settingsRef.current = next
+            setSettings(next)
+            setSettingsMeta({
+              defaults: data.defaults || DEFAULT_SETTINGS,
+              options: data.options || {},
+              settingsPath: data.settingsPath || '',
+              error: data.error || null,
+              warnings: data.warnings || [],
+            })
+          }
+          await applyLocale(settingsRef.current.language)
+          if (!cancelled) setBooted(true)
+        })()
+        return function () { cancelled = true }
+      }, [applyLocale])
+
+      useEffect(function () {
+        if (booted) loadOverview(false, false)
+      }, [booted, loadOverview])
+
+      // 自动刷新：间隔来自设置（0 表示关闭）；只在页面可见时在后台静默刷新。
+      useEffect(function () {
+        const sec = num(settings.refreshIntervalSec)
+        if (!booted || sec <= 0) return undefined
+        const timer = setInterval(function () {
+          if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
+          loadOverview(false, true)
+          if (detailIdRef.current) fetchDetail(detailIdRef.current, true)
+        }, Math.min(sec, 3600) * 1000)
+        return function () { clearInterval(timer) }
+      }, [booted, settings.refreshIntervalSec, loadOverview, fetchDetail])
+
+      const openSession = useCallback(function (id) {
+        if (!id) return Promise.resolve()
         setTab('sessions')
         setDetailId(id)
-        setDetailData(null)
-        setDetailError('')
-        setDetailLoading(true)
-        try {
-          const res = await fetch(API + '/api/session?id=' + encodeURIComponent(id), { cache: 'no-store' })
-          let data = null
-          try { data = await res.json() } catch (e) { data = null }
-          if (!res.ok || !data || data.ok !== true) throw new Error((data && data.error) || ('HTTP ' + res.status))
-          if (detailIdRef.current === id) setDetailData(data)
-        } catch (e) {
-          if (detailIdRef.current === id) setDetailError(String((e && e.message) || e))
-        } finally {
-          if (detailIdRef.current === id) setDetailLoading(false)
-        }
-      }, [])
+        return fetchDetail(id, false)
+      }, [fetchDetail])
 
       const closeDetail = useCallback(function () {
         detailIdRef.current = null
@@ -741,33 +1136,81 @@ window.__ModuleLoader__.load({
       const handleRefresh = useCallback(async function () {
         const id = detailIdRef.current
         await loadOverview(true, false)
-        if (id) openSession(id)
-      }, [loadOverview, openSession])
+        if (id) fetchDetail(id, false)
+      }, [loadOverview, fetchDetail])
+
+      const saveSettings = useCallback(async function (patch) {
+        const prevLanguage = settingsRef.current.language
+        let data = null
+        let failure = ''
+        try {
+          const res = await fetch(API + '/api/settings', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(patch || {}),
+            cache: 'no-store',
+          })
+          let json = null
+          try { json = await res.json() } catch (e) { json = null }
+          if (!res.ok || !json || json.ok !== true) {
+            const details = json && Array.isArray(json.details) && json.details.length > 0 ? ' [' + json.details.join(', ') + ']' : ''
+            failure = ((json && json.error) || ('HTTP ' + res.status)) + details
+          } else {
+            data = json
+          }
+        } catch (e) {
+          failure = String((e && e.message) || e)
+        }
+        if (!data) return { ok: false, error: failure }
+        const next = { ...DEFAULT_SETTINGS, ...(data.settings || {}) }
+        settingsRef.current = next
+        setSettings(next)
+        setSettingsMeta(function (prev) {
+          return {
+            defaults: data.defaults || prev.defaults,
+            options: data.options || prev.options,
+            settingsPath: data.settingsPath || prev.settingsPath,
+            error: data.error || null,
+            warnings: data.warnings || [],
+          }
+        })
+        if (next.language !== prevLanguage) {
+          await applyLocale(next.language)
+          // 有旧语言的请求还在路上的话，它回来时发现语言已变，会自动按新语言重拉；这里再主动拉一次。
+          loadOverview(false, true)
+          if (detailIdRef.current) fetchDetail(detailIdRef.current, true)
+        }
+        return { ok: true, settings: next }
+      }, [applyLocale, loadOverview, fetchDetail])
 
       const root = function (children) {
-        return h('div', { className: 'cw-root', 'data-plugin': 'dsh-cost-workbench' }, h('style', null, STYLE_TEXT), children)
+        return h('div', { className: 'cw-root', 'data-plugin': 'dsh-cost-workbench' },
+          h('style', null, STYLE_TEXT + '\n' + EXTRA_CSS),
+          h(I18nContext.Provider, { value: t }, children)
+        )
       }
 
       if (loading && !overview) {
         return root(h('div', { className: 'cw-page' },
-          h('div', { className: 'cw-head' }, h('div', null, h('h1', { className: 'cw-title' }, t('nav')), h('p', { className: 'cw-sub' }, '正在读取本机会话日志'))),
-          h('div', { className: 'cw-card' }, h(Loading, { text: '正在扫描本机会话日志…', hint: '首次扫描全部会话需要几秒，之后只增量解析有变化的会话' }))
+          h('div', { className: 'cw-head' }, h('div', null, h('h1', { className: 'cw-title' }, t('app.nav')), h('p', { className: 'cw-sub' }, t('sub.loading')))),
+          h('div', { className: 'cw-card' }, h(Loading, { text: t('loading.scan'), hint: t('loading.scanHint') }))
         ))
       }
       if (!overview) {
         return root(h('div', { className: 'cw-page' },
-          h('div', { className: 'cw-head' }, h('div', null, h('h1', { className: 'cw-title' }, t('nav'))),
-            h('div', { className: 'cw-actions' }, h('button', { type: 'button', className: 'cw-btn primary', onClick: function () { loadOverview(false, false) } }, '重试'))
+          h('div', { className: 'cw-head' }, h('div', null, h('h1', { className: 'cw-title' }, t('app.nav'))),
+            h('div', { className: 'cw-actions' }, h('button', { type: 'button', className: 'cw-btn primary', onClick: function () { loadOverview(false, false) } }, t('common.retry')))
           ),
-          h('div', { className: 'cw-card' }, h(ErrorBox, { title: '费用工作台加载失败', message: error || '宿主接口暂时不可用', onRetry: function () { loadOverview(false, false) } }))
+          h('div', { className: 'cw-card' }, h(ErrorBox, { title: t('error.pageTitle'), message: error || t('error.hostUnavailable'), onRetry: function () { loadOverview(false, false) } }))
         ))
       }
 
       const tabs = [
-        { key: 'overview', label: '总览' },
-        { key: 'sessions', label: '会话', count: (overview.sessions || []).length },
-        { key: 'tools', label: '工具与插件', count: (overview.tools || []).length },
-        { key: 'tips', label: '优化建议', count: (overview.suggestions || []).length },
+        { key: 'overview', label: t('nav.overview') },
+        { key: 'sessions', label: t('nav.sessions'), count: (overview.sessions || []).length },
+        { key: 'tools', label: t('nav.tools'), count: (overview.tools || []).length },
+        { key: 'tips', label: t('nav.tips'), count: (overview.suggestions || []).length },
+        { key: 'settings', label: t('nav.settings') },
       ]
 
       const switchTab = function (key) {
@@ -778,19 +1221,18 @@ window.__ModuleLoader__.load({
       return root(h('div', { className: 'cw-page' },
         h('div', { className: 'cw-head' },
           h('div', null,
-            h('h1', { className: 'cw-title' }, t('nav')),
-            h('p', { className: 'cw-sub' }, '所有会话的估算费用、单会话明细与工具费用归因 · 只读本机日志 · 单位人民币 CNY')
+            h('h1', { className: 'cw-title' }, t('app.nav')),
+            h('p', { className: 'cw-sub' }, t('sub.main'))
           ),
           h('div', { className: 'cw-actions' },
-            h('span', { className: 'cw-muted cw-small' }, '更新于 ' + fmtDate(overview.generatedAt)),
-            h('button', { type: 'button', className: 'cw-btn primary', disabled: refreshing, onClick: handleRefresh, title: '重新扫描发生变化的会话并重算费用' }, refreshing ? '正在扫描…' : '重新扫描')
+            h('span', { className: 'cw-muted cw-small' }, t('header.updatedAt', { time: fmtDate(overview.generatedAt) })),
+            h('button', { type: 'button', className: 'cw-btn primary', disabled: refreshing, onClick: handleRefresh, title: t('header.rescanTitle') }, refreshing ? t('header.rescanning') : t('header.rescan'))
           )
         ),
 
-        error ? h('div', { className: 'cw-banner error' },
-          h('p', null, '刷新失败：', error, '。下面显示的是上一次成功加载的数据。')) : null,
+        error ? h('div', { className: 'cw-banner error' }, h('p', null, t('error.refreshFailed', { error: error }))) : null,
 
-        h('div', { className: 'cw-tabs', role: 'tablist', 'aria-label': '费用工作台分区' },
+        h('div', { className: 'cw-tabs', role: 'tablist', 'aria-label': t('tabs.aria') },
           tabs.map(function (item) {
             const active = tab === item.key
             return h('button', {
@@ -813,11 +1255,12 @@ window.__ModuleLoader__.load({
         }) : null,
         tab === 'tools' ? h(ToolsTab, { data: overview }) : null,
         tab === 'tips' ? h(SuggestionsTab, { data: overview, openSession: openSession }) : null,
+        tab === 'settings' ? h(SettingsTab, { settings: settings, meta: settingsMeta, onSave: saveSettings }) : null,
 
         h('div', { className: 'cw-foot' },
-          '数据只在本机读取，不会写回会话 · dsh-cost-workbench v0.2.2 · ' +
-          (num(overview.scanMs) > 0 ? '本次扫描 ' + Math.round(overview.scanMs) + ' ms' : '使用缓存') +
-          (overview.source && overview.source.dir ? ' · 日志目录 ' + overview.source.dir : '')
+          t('foot.local') + ' · dsh-cost-workbench v' + VERSION + ' · ' +
+          (num(overview.scanMs) > 0 ? t('foot.scanMs', { ms: Math.round(overview.scanMs) }) : t('foot.cached')) +
+          (overview.source && overview.source.dir ? ' · ' + t('foot.dir', { dir: overview.source.dir }) : '')
         )
       ))
     }
@@ -842,17 +1285,18 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
-        const t = ctx.locale.bind(NS)
-        ctx.effect(function () { return ctx.locale.register(NS, DICTIONARIES) }, 'dsh-cost-workbench: dictionaries')
+        // 侧栏入口：DSH 宿主按自己的界面语言从这份字典里取 nav；工作台内部的语言由设置决定（见 i18n.navLabel）。
+        const hostDicts = { zh: { nav: NAV_NAMES['zh-CN'] }, en: { nav: NAV_NAMES.en } }
+        ctx.effect(function () { return ctx.locale.register(NS, hostDicts) }, 'dsh-cost-workbench: dictionaries')
 
         ctx.slots.inject('sidebar.panellist', function () {
           return ctx.slots.register({
             name: 'sidebar.panellist',
             id: 'cost-workbench',
             order: 32,
-            label: function () { return t('nav') },
+            label: function () { return i18n.navLabel() },
             locale: NS,
-            inject: function () { return { t: t } },
+            inject: function () { return {} },
           }, Glyph)
         })
 
@@ -861,7 +1305,7 @@ window.__ModuleLoader__.load({
             name: 'main',
             key: 'cost-workbench',
             locale: NS,
-            inject: function () { return { t: t } },
+            inject: function () { return {} },
           }, Page)
         })
       },
