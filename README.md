@@ -4,6 +4,16 @@
 
 > 费用是**根据日志里的 token 用量 × 单价表算出来的估算值**，不是账单；第三方渠道的实际扣费可能不同，详见下文“费用口径”。
 
+## 界面预览
+
+以下截图使用**虚构的演示数据**（编造的会话标题、工作区路径、会话 ID、模型调用与费用）在隔离环境中生成，不包含任何真实用户数据，仅用于展示界面。
+
+| 总览 | 会话列表 |
+| --- | --- |
+| ![总览](docs/screenshot-overview.png) | ![会话列表](docs/screenshot-sessions.png) |
+| 单会话明细 | 优化建议 |
+| ![单会话明细](docs/screenshot-session-detail.png) | ![优化建议](docs/screenshot-suggestions.png) |
+
 ## 功能
 
 左侧栏「费用工作台」打开后分四个分区：

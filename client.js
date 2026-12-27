@@ -815,7 +815,7 @@ window.__ModuleLoader__.load({
         tab === 'tips' ? h(SuggestionsTab, { data: overview, openSession: openSession }) : null,
 
         h('div', { className: 'cw-foot' },
-          '数据只在本机读取，不会写回会话 · dsh-cost-workbench v0.1.0 · ' +
+          '数据只在本机读取，不会写回会话 · dsh-cost-workbench v0.2.2 · ' +
           (num(overview.scanMs) > 0 ? '本次扫描 ' + Math.round(overview.scanMs) + ' ms' : '使用缓存') +
           (overview.source && overview.source.dir ? ' · 日志目录 ' + overview.source.dir : '')
         )

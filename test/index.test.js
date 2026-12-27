@@ -81,6 +81,12 @@ test('插件导出：名称、版本、路由前缀与 apply', () => {
   assert.equal(typeof createWorkbench, 'function')
 })
 
+test('客户端页脚版本号与 package.json 一致', () => {
+  const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  const client = fs.readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  assert.ok(client.includes('dsh-cost-workbench v' + pkg.version), 'client.js 页脚版本号应为 v' + pkg.version)
+})
+
 test('apply：通过 ctx.inject([webServer]) 注册前缀路由并保留 effect 标签', () => {
   const { dshHome } = makeHome()
   const { routes, effects, injected } = boot({ sessionsDir: path.join(dshHome, 'sessions'), configPath: path.join(dshHome, 'cost-workbench.json'), ttlMs: 0 })
