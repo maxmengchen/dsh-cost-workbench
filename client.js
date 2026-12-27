@@ -13,7 +13,7 @@ window.__ModuleLoader__.load({
 
     const NS = 'dsh-cost-workbench'
     const API = '/dsh-cost-workbench'
-    const VERSION = '0.3.3'
+    const VERSION = '0.3.4'
 
     // 支持的语言（与 lib/i18n.js 的 LANGUAGES 保持一致）与各语言下侧栏入口的名称（与字典里的 app.nav 一致）。
     const LANGS = [
@@ -234,6 +234,21 @@ window.__ModuleLoader__.load({
       '.cw-tip-tips > li::before { content: counter(cw-tip-tip); position: absolute; left: 10px; top: 9px; width: 17px; height: 17px; border-radius: 50%; background: color-mix(in srgb, var(--cw-brand) 14%, transparent); color: var(--cw-brand); font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; }',
       '.cw-tip-tip-title { display: block; font-weight: 600; color: var(--cw-text); }',
       '.cw-tip-tip-text { display: block; color: var(--cw-text); opacity: 0.86; }',
+      // 优化建议里的“可以这样做”：分级方法 + 一键实施按钮（0.3.4 起）。
+      '.cw-methods { margin: 10px 0 0; display: grid; gap: 8px; }',
+      '.cw-methods-title { font-size: 12px; font-weight: 600; color: var(--cw-muted); }',
+      '.cw-method { padding: 9px 11px; border-radius: 10px; background: var(--cw-bg); border: 1px solid var(--cw-border); display: grid; gap: 5px; min-width: 0; }',
+      '.cw-method-best { border-left: 3px solid var(--cw-good); }',
+      '.cw-method-alt { border-left: 3px solid var(--cw-brand); }',
+      '.cw-method-extra { border-left: 3px solid var(--cw-border-2); }',
+      '.cw-method-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }',
+      '.cw-method-title { font-size: 13px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }',
+      '.cw-method-text { margin: 0; font-size: 13px; line-height: 1.6; color: var(--cw-text); opacity: 0.88; overflow-wrap: anywhere; white-space: pre-line; }',
+      '.cw-method-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }',
+      '.cw-tip-msg { font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }',
+      '.cw-tip-msg.ok { color: var(--cw-good); }',
+      '.cw-tip-msg.err { color: var(--cw-bad); }',
+      '@media (max-width: 720px) { .cw-method { padding: 8px 9px; } }',
       // 模型费用 / Token 双视图与“添加免费模型”。
       '.cw-card-title-main { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }',
       '.cw-card-title > .cw-view-toggle, .cw-card-title > .cw-section-extra { align-self: center; }',
@@ -347,10 +362,116 @@ window.__ModuleLoader__.load({
       'chat-habits': 'kind.chat-habits',
     }
 
+    // 复制到剪贴板：优先 Clipboard API，失败或不可用时回退到隐藏 textarea + execCommand。
+    async function copyToClipboard(text) {
+      try {
+        if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(text)
+          return true
+        }
+      } catch (e) { /* 回退到 execCommand */ }
+      try {
+        const ta = document.createElement('textarea')
+        ta.value = text
+        ta.setAttribute('readonly', '')
+        ta.style.position = 'fixed'
+        ta.style.top = '-1000px'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        const ok = document.execCommand('copy')
+        document.body.removeChild(ta)
+        return ok
+      } catch (e) {
+        return false
+      }
+    }
+
     function SuggestionCard(props) {
       const t = useT()
       const s = props.suggestion
       const kindKey = KIND_KEYS[s.kind]
+      // 每条方法各自的反馈：busyId 正在执行的方法，msg = { id, ok, text }。
+      const [busyId, setBusyId] = useState('')
+      const [msg, setMsg] = useState(null)
+
+      const setFreeKeys = async function (m) {
+        const keys = (m.action && m.action.keys) || []
+        if (keys.length === 0 || busyId) return
+        setBusyId(m.id)
+        setMsg(null)
+        let failure = ''
+        let done = 0
+        for (let i = 0; i < keys.length; i++) {
+          try {
+            const res = await fetch(API + '/api/free-models', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ key: keys[i] }),
+              cache: 'no-store',
+            })
+            let json = null
+            try { json = await res.json() } catch (e) { json = null }
+            if (!res.ok || !json || json.ok !== true) { failure = (json && json.error) || ('HTTP ' + res.status); break }
+            done += 1
+          } catch (e) {
+            failure = String((e && e.message) || e)
+            break
+          }
+        }
+        setBusyId('')
+        if (failure) {
+          setMsg({ id: m.id, ok: false, text: t('sug.failFree', { error: failure || t('common.unknownError') }) })
+        } else {
+          setMsg({ id: m.id, ok: true, text: t('sug.doneFree') })
+        }
+        // 只要有一项写入成功就刷新总览（失败时已成功的部分也已生效）。
+        if (done > 0 && typeof props.onChanged === 'function') await props.onChanged()
+      }
+
+      const runAction = async function (m) {
+        const action = m.action
+        if (!action || busyId) return
+        if (action.type === 'session') {
+          if (typeof props.onOpenSession === 'function' && action.sessionId) props.onOpenSession(action.sessionId)
+          return
+        }
+        if (action.type === 'copy') {
+          const ok = await copyToClipboard(action.text || '')
+          setMsg({ id: m.id, ok: ok, text: ok ? t('sug.doneCopy') : t('sug.failCopy') })
+          return
+        }
+        if (action.type === 'free') await setFreeKeys(m)
+      }
+
+      const rankLabels = { best: 'sug.rankBest', alt: 'sug.rankAlt', extra: 'sug.rankExtra' }
+      const rankTones = { best: 'good', alt: 'brand', extra: 'neutral' }
+      const methods = Array.isArray(s.methods) && s.methods.length > 0 ? s.methods : null
+
+      const methodsBlock = methods ? h('div', { className: 'cw-methods' },
+        h('div', { className: 'cw-methods-title' }, t('sug.methodsTitle')),
+        methods.map(function (m, i) {
+          const action = m.action || null
+          const busy = busyId === m.id
+          const openable = action && action.type === 'session' && typeof props.onOpenSession === 'function'
+          const btn = action ? h('button', {
+            type: 'button',
+            className: 'cw-btn sm' + (i === 0 && action.type !== 'session' ? ' primary' : ''),
+            disabled: busy || (action.type === 'session' && !openable),
+            onClick: function () { runAction(m) },
+          }, busy ? t('sug.working') : (action.type === 'session' && !openable ? t('sug.openSession') : (m.cta || t('sug.actCopy')))) : null
+          const note = msg && msg.id === m.id ? h('span', { className: 'cw-tip-msg ' + (msg.ok ? 'ok' : 'err'), role: 'status' }, msg.text) : null
+          return h('div', { key: m.id || i, className: 'cw-method cw-method-' + (m.rank || 'alt') },
+            h('div', { className: 'cw-method-head' },
+              m.rank ? h(Badge, { tone: rankTones[m.rank] || 'neutral' }, t(rankLabels[m.rank] || 'sug.rankAlt')) : null,
+              h('strong', { className: 'cw-method-title' }, m.title || '')
+            ),
+            m.text ? h('p', { className: 'cw-method-text' }, m.text) : null,
+            btn || note ? h('div', { className: 'cw-method-actions' }, btn, note) : null
+          )
+        })
+      ) : null
+
       return h('div', { className: 'cw-tip ' + (s.severity || 'info') },
         h('div', { className: 'cw-tip-body' },
           h('div', { className: 'cw-tip-top' },
@@ -360,8 +481,10 @@ window.__ModuleLoader__.load({
           ),
           h('h4', { className: 'cw-tip-title' }, s.title || ''),
           h('p', { className: 'cw-tip-text' }, s.detail || ''),
-          s.action ? h('p', { className: 'cw-tip-action' }, h('b', null, t('sug.howto')), s.action) : null,
-          Array.isArray(s.tips) && s.tips.length > 0 ? h('ol', { className: 'cw-tip-tips' }, s.tips.map(function (tip, i) {
+          methodsBlock,
+          // 兼容旧版宿主返回的 action / tips（没带 methods 时仍按原样展示）。
+          !methodsBlock && s.action ? h('p', { className: 'cw-tip-action' }, h('b', null, t('sug.howto')), s.action) : null,
+          !methodsBlock && Array.isArray(s.tips) && s.tips.length > 0 ? h('ol', { className: 'cw-tip-tips' }, s.tips.map(function (tip, i) {
             return h('li', { key: i },
               h('strong', { className: 'cw-tip-tip-title' }, tip.title || ''),
               tip.text ? h('span', { className: 'cw-tip-tip-text' }, tip.text) : null
@@ -738,6 +861,7 @@ window.__ModuleLoader__.load({
           onBack: props.closeDetail,
           onRetry: function () { props.openSession(props.detailId) },
           openSession: props.openSession,
+          onChanged: props.onChanged,
         })
       }
 
@@ -972,7 +1096,7 @@ window.__ModuleLoader__.load({
 
         suggestions.length > 0 ? h(Section, { title: t('detail.tipsTitle'), hint: t('detail.tipsHint') },
           h('div', { className: 'cw-stack', style: { gap: '10px' } }, suggestions.map(function (sug) {
-            return h(SuggestionCard, { key: sug.id, suggestion: sug, onOpenSession: null })
+            return h(SuggestionCard, { key: sug.id, suggestion: sug, onOpenSession: props.openSession || null, onChanged: props.onChanged })
           }))
         ) : null
       )
@@ -1065,7 +1189,7 @@ window.__ModuleLoader__.load({
         ),
         list.length === 0
           ? h('div', { className: 'cw-card cw-empty' }, t('tips.empty'))
-          : list.map(function (s) { return h(SuggestionCard, { key: s.id, suggestion: s, onOpenSession: props.openSession }) })
+          : list.map(function (s) { return h(SuggestionCard, { key: s.id, suggestion: s, onOpenSession: props.openSession, onChanged: props.onChanged }) })
       )
     }
 
@@ -1486,9 +1610,13 @@ window.__ModuleLoader__.load({
         tab === 'sessions' ? h(SessionsTab, {
           data: overview, openSession: openSession, closeDetail: closeDetail,
           detailId: detailId, detailData: detailData, detailLoading: detailLoading, detailError: detailError,
+          onChanged: function () { return loadOverview(false, true) },
         }) : null,
         tab === 'tools' ? h(ToolsTab, { data: overview }) : null,
-        tab === 'tips' ? h(SuggestionsTab, { data: overview, openSession: openSession }) : null,
+        tab === 'tips' ? h(SuggestionsTab, {
+          data: overview, openSession: openSession,
+          onChanged: function () { return loadOverview(false, true) },
+        }) : null,
         tab === 'settings' ? h(SettingsTab, { settings: settings, meta: settingsMeta, onSave: saveSettings }) : null,
 
         h('div', { className: 'cw-foot' },

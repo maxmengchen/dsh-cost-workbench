@@ -453,7 +453,7 @@ test('/api/i18n：按语言返回字典，别名归一化，未知语言回落�
   assert.equal(zh.json.languages.length, 10)
   assert.deepEqual(zh.json.languages.map((l) => l.code), ['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'de', 'fr', 'es', 'pt', 'ru'])
   assert.equal(zh.json.messages['app.nav'], '费用工作台')
-  assert.equal(Object.keys(zh.json.messages).length, 321)
+  assert.equal(Object.keys(zh.json.messages).length, 363)
 
   const cases = [
     ['en', 'en', 'Cost Workbench'],
@@ -503,12 +503,22 @@ test('/api/overview 与 /api/session：?lang= 只换建议文案，不触发重�
   const tEn = createTranslator('en')
   const enStep = en.json.suggestions.find((s) => s.kind === 'expensive-step')
   assert.equal(enStep.title, 'turn 1, step 1 of “演示会话” cost ¥1.40')
-  assert.equal(enStep.action, tEn('sug.expensiveStep.action'))
+  assert.equal(enStep.methods[0].rank, 'best')
+  assert.equal(enStep.methods[0].title, tEn('sug.expensiveStep.m1.title'))
+  assert.equal(enStep.methods[0].text, tEn('sug.expensiveStep.m1.text'))
+  assert.equal(enStep.methods[0].cta, tEn('sug.actCopy'))
+  assert.equal(enStep.methods[0].action.text, tEn('sug.tpl.wrapup'))
+  assert.equal(enStep.methods[1].rank, 'alt')
+  assert.equal(enStep.methods[1].action.text, tEn('sug.tpl.compress'))
   assert.equal(enStep.impactLabel, 'Cost of this step')
   for (const s of en.json.suggestions) {
     assert.equal(typeof s.title, 'string')
     assert.equal(/[\u4e00-\u9fff]/.test(s.title.replace('演示会话', '')), false, '英文标题不应残留中文：' + s.title)
-    assert.equal(/[\u4e00-\u9fff]/.test(s.action), false, '英文建议不应残留中文：' + s.kind)
+    for (const m of s.methods) {
+      assert.ok(m.title && m.text, '英文方法标题与步骤不应为空：' + m.id)
+      assert.equal(/[\u4e00-\u9fff]/.test(m.title + m.text + m.cta), false, '英文方法不应残留中文：' + m.id)
+      if (m.action && m.action.type === 'copy') assert.equal(/[\u4e00-\u9fff]/.test(m.action.text), false, '英文复制内容不应残留中文：' + m.id)
+    }
     assert.equal(/[\u4e00-\u9fff]/.test(s.impactLabel), false, '英文标签不应残留中文：' + s.kind)
   }
   // 不受支持的语言回落简体中文
@@ -523,7 +533,8 @@ test('/api/overview 与 /api/session：?lang= 只换建议文案，不触发重�
   assert.equal(de.json.rescanned, false)
   const deStep = de.json.suggestions.find((s) => s.kind === 'expensive-step')
   assert.equal(deStep.title, 'Runde 1, Schritt 1 von „演示会话“ kostete ¥1.40')
-  assert.equal(deStep.action, createTranslator('de')('sug.expensiveStep.action'))
+  assert.equal(deStep.methods[0].title, createTranslator('de')('sug.expensiveStep.m1.title'))
+  assert.equal(deStep.methods[1].action.text, createTranslator('de')('sug.tpl.compress'))
   assert.equal(deStep.impactLabel, 'Kosten dieses Schritts')
   const ru = await request(handler, '/dsh-cost-workbench/api/overview?lang=ru')
   assert.equal(ru.json.suggestions.find((s) => s.kind === 'expensive-step').impactLabel, createTranslator('ru')('sug.expensiveStep.impact'))

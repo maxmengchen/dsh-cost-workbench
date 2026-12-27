@@ -309,8 +309,9 @@ test('foldSession / buildOverview：按名称免费的模型单独统计节省�
   assert.ok(chat)
   assert.equal(chat.severity, 'info')
   assert.equal(chat.sessionId, null)
-  assert.equal(chat.tips.length, 7)
-  assert.ok(chat.tips.every((x) => x.title && x.text))
+  assert.equal(chat.methods.length, 4)
+  assert.deepEqual(chat.methods.map((m) => m.rank), ['best', 'alt', 'alt', 'extra'])
+  assert.ok(chat.methods.every((m) => m.title && m.text && m.cta && m.action && m.action.type === 'copy' && m.action.text))
   // 5 次调用；输入 6M、输出 0.35M → 约 17 倍
   assert.match(chat.detail, /5 次模型调用/)
   assert.match(chat.detail, /输入约为输出的 17 倍/)
@@ -326,14 +327,16 @@ test('buildSuggestions：chat-habits 按数据填入调用数与输入输出比�
   assert.match(chat.detail, /5 次模型调用/)
   assert.match(chat.detail, /其中 33\.3% 命中缓存/)
   assert.match(chat.detail, /输入约为输出的 30 倍/)
-  assert.equal(chat.tips[0].title, '开头一次说清任务')
-  assert.equal(chat.tips[6].title, '重复劳动写成脚本')
+  assert.equal(chat.methods[0].title, '用任务模板开场')
+  assert.equal(chat.methods[3].title, '大任务分段、重复活写脚本')
+  assert.match(chat.methods[3].action.text, /接着之前的进度继续/)
   // 英文环境走英文模板
   const en = buildSuggestions({ sessions: [], models: [], tools: [], totals, configPath: '/tmp/cfg.json', lang: 'en' })
   const enChat = en.find((s) => s.kind === 'chat-habits')
   assert.equal(enChat.title, 'Context strategy for agent collaboration: make every token count')
   assert.match(enChat.detail, /5 model calls/)
-  assert.equal(enChat.tips.length, 7)
+  assert.equal(enChat.methods.length, 4)
+  assert.equal(enChat.methods[0].title, 'Open with a task template')
   // 没有任何模型调用（新用户 / 空数据）不出现这条建议
   const empty = buildSuggestions({ sessions: [], models: [], tools: [], totals: { cost: 0, retries: 0, failedAttempts: 0, totalTokens: 0, unpricedTokens: 0, modelCalls: 0 }, configPath: '/tmp/cfg.json' })
   assert.equal(empty.some((s) => s.kind === 'chat-habits'), false)
@@ -488,7 +491,21 @@ test('建议：真实两个会话产生预期规则，且排序为 严重度 →
     assert.equal(typeof s.id, 'string')
     assert.equal(typeof s.title, 'string')
     assert.equal(typeof s.detail, 'string')
-    assert.equal(typeof s.action, 'string')
+    assert.ok(Array.isArray(s.methods) && s.methods.length >= 2, '每种建议都应有至少两个方法：' + s.kind)
+    const rankOrder = { best: 0, alt: 1, extra: 2 }
+    for (let j = 0; j < s.methods.length; j++) {
+      const m = s.methods[j]
+      assert.equal(m.id, s.kind + ':m' + (j + 1))
+      assert.ok(m.title && m.text, '方法应有标题和具体步骤：' + m.id)
+      assert.ok(m.rank in rankOrder, 'rank 应为 best / alt / extra：' + m.rank)
+      if (j > 0) assert.ok(rankOrder[s.methods[j - 1].rank] <= rankOrder[m.rank], '方法按推荐等级排序')
+      assert.ok(m.action === null || ['free', 'copy', 'session'].includes(m.action.type), '未知动作类型：' + JSON.stringify(m.action))
+      assert.equal(typeof m.cta, 'string')
+      if (m.action) assert.ok(m.cta, '有动作的方法应有按钮文字：' + m.id)
+      if (m.action && m.action.type === 'copy') assert.ok(m.action.text.length > 0, '复制内容不应为空：' + m.id)
+      if (m.action && m.action.type === 'free') assert.ok(Array.isArray(m.action.keys) && m.action.keys.length > 0, '设为免费应列出模型键：' + m.id)
+    }
+    assert.equal(s.methods[0].rank, 'best', '第一个方法应为推荐：' + s.kind)
     assert.ok(Number.isFinite(s.impact))
   }
   // 最贵单步：会话 B 的 22.5（high）排第一
@@ -513,8 +530,13 @@ test('建议：真实两个会话产生预期规则，且排序为 严重度 →
   assert.ok(unpriced)
   assert.equal(unpriced.severity, 'info')
   assert.match(unpriced.title, /1 个模型未定价/)
-  assert.match(unpriced.action, /"acme\/mystery-1": "free"/)
-  assert.doesNotMatch(unpriced.action, /acme \/ mystery-1/)
+  assert.deepEqual(unpriced.methods[0].action, { type: 'free', keys: ['acme/mystery-1'] })
+  assert.equal(unpriced.methods[0].cta, '设为免费')
+  assert.equal(unpriced.methods[1].action.type, 'copy')
+  assert.match(unpriced.methods[1].action.text, /"acme\/mystery-1": \{ "hit": 0\.02, "miss": 1, "out": 4 \}/)
+  assert.doesNotMatch(unpriced.methods[1].action.text, /acme \/ mystery-1/)
+  assert.match(unpriced.methods[1].text, /cost-workbench\.json/)
+  assert.equal(unpriced.methods[1].cta, '复制配置片段')
   // 费用集中
   const conc = findKind(list, 'concentration')
   assert.ok(conc)
@@ -525,8 +547,10 @@ test('建议：真实两个会话产生预期规则，且排序为 严重度 →
   const toolCost = findKind(list, 'tool-cost')
   assert.equal(toolCost.id, 'top-tool-cost:pwsh')
   assert.equal(toolCost.impact, 2.01)
-  assert.match(toolCost.action, /不是工具本身的计费/)
-  assert.match(toolCost.action, /均摊/)
+  assert.equal(toolCost.methods[0].action.type, 'copy')
+  assert.match(toolCost.methods[0].title, /pwsh/)
+  assert.match(toolCost.methods[0].action.text, /pwsh/)
+  assert.match(toolCost.methods[1].action.text, /压缩/) // 压缩上下文模板
   // 重试
   const retries = findKind(list, 'retries')
   assert.equal(retries.severity, 'low')
@@ -564,9 +588,13 @@ test('建议：未定价模型最多列出用量前三，动作里的键不带�
   const s = findKind(list, 'unpriced')
   assert.match(s.title, /4 个模型未定价，涉及 65\.0% 的 token/)
   assert.match(s.detail, /b \/ y（300 token，2 次调用）；c \/ z（200 token，3 次调用）；a \/ x（100 token，1 次调用）/)
-  assert.match(s.action, /"b\/y": "free"/)
-  assert.match(s.action, /"b\/y": \{ "hit": 0\.02, "miss": 1, "out": 4 \}/)
-  assert.match(s.action, /\/tmp\/cfg\.json/)
+  assert.equal(s.methods[0].action.type, 'free')
+  assert.deepEqual(s.methods[0].action.keys.slice().sort(), ['a/x', 'b/y', 'c/z', 'd/w'])
+  assert.equal(s.methods[0].title, '确认免费后一键设为免费（4 个）') // {n} 已插值
+  assert.match(s.methods[1].action.text, /"b\/y": \{ "hit": 0\.02, "miss": 1, "out": 4 \}/)
+  assert.doesNotMatch(s.methods[1].action.text, /b \/ y/)
+  assert.match(s.methods[1].action.text, /"a\/x"/)
+  assert.match(s.methods[1].text, /\/tmp\/cfg\.json/)
 })
 
 test('建议：第三方渠道按官方参考价估算的提醒（≥10% 才出现）', () => {
@@ -579,7 +607,9 @@ test('建议：第三方渠道按官方参考价估算的提醒（≥10% 才出�
   assert.match(s.title, /第三方渠道的 DeepSeek 模型占估算费用的 60\.0%/)
   assert.match(s.detail, /acme \/ deepseek-v4\.1-flash（¥60\.00，占 60\.0%）/)
   assert.doesNotMatch(s.detail, /deepseek \/ deepseek-v4\.1-pro/)
-  assert.match(s.action, /"acme\/deepseek-v4\.1-flash": "free"/)
+  assert.deepEqual(s.methods[0].action, { type: 'free', keys: ['acme/deepseek-v4.1-flash'] })
+  assert.match(s.methods[0].title, /（1 个）$/) // {n} 已插值
+  assert.match(s.methods[1].action.text, /"acme\/deepseek-v4\.1-flash": \{ "hit": 0\.02, "miss": 1, "out": 4 \}/)
   // 占比不足 10% 不提醒
   const small = suggest({ models: [{ ...third, cost: 9, share: 0.09 }, { ...official, cost: 91, share: 0.91 }], totals: { cost: 100 } })
   assert.equal(kinds(small).includes('reference-pricing'), false)

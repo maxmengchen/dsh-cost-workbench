@@ -16,7 +16,7 @@ import { createWorkbench } from './lib/workbench.js'
 import { DEFAULT_LANG, LANGUAGES, getMessages, normalizeLang } from './lib/i18n.js'
 
 const ROUTE_PREFIX = '/dsh-cost-workbench'
-const VERSION = '0.3.3' // 与 package.json 的 version 保持一致（test/index.test.js 会校验）
+const VERSION = '0.3.4' // 与 package.json 的 version 保持一致（test/index.test.js 会校验）
 const SESSION_ID_RE = /^[A-Za-z0-9._-]{1,180}$/
 const MAX_BODY_BYTES = 16 * 1024
 

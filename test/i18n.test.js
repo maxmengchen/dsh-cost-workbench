@@ -46,7 +46,7 @@ test('语言列表：服务端与客户端一致，覆盖 10 种主流语言', (
 test('语言字典：每种语言键完整、值非空、占位符与简体中文一致、侧栏名称与客户端一致', () => {
   const base = readLocale('zh-CN')
   const baseKeys = Object.keys(base)
-  assert.equal(baseKeys.length, 321)
+  assert.equal(baseKeys.length, 363)
   const { navNames } = clientConstants()
   const files = fs.readdirSync(LOCALES_DIR).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, '')).sort()
   assert.deepEqual(files, [...LANG_CODES].sort(), 'lib/locales 下的字典文件应与支持的语言一一对应')
@@ -110,7 +110,7 @@ test('getMessages / readOwnMessages：按语言取字典并缓存', () => {
   assert.equal(getMessages('ru')['app.nav'], 'Мастерская расходов')
   assert.equal(getMessages('unknown-lang')['app.nav'], '费用工作台')
   assert.equal(getMessages('fr')['set.save'], readOwnMessages('fr')['set.save'])
-  assert.equal(Object.keys(readOwnMessages('pt')).length, 321)
+  assert.equal(Object.keys(readOwnMessages('pt')).length, 363)
   // 同一语言重复读取返回同一个缓存对象；清空缓存后重新读取得到同样的内容
   const ja = getMessages('ja')
   assert.equal(getMessages('ja'), ja)
