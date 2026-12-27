@@ -11,7 +11,7 @@
 import { createWorkbench } from './lib/workbench.js'
 
 const ROUTE_PREFIX = '/dsh-cost-workbench'
-const VERSION = '0.1.0'
+const VERSION = '0.2.2' // 与 package.json 的 version 保持一致（test/index.test.js 会校验）
 const SESSION_ID_RE = /^[A-Za-z0-9._-]{1,180}$/
 
 export const name = 'dsh-cost-workbench'

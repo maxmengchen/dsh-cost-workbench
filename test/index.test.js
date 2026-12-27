@@ -74,7 +74,8 @@ function request(handler, url, { method = 'GET', remoteAddress = '127.0.0.1', ha
 
 test('插件导出：名称、版本、路由前缀与 apply', () => {
   assert.equal(name, 'dsh-cost-workbench')
-  assert.equal(VERSION, '0.1.0')
+  const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  assert.equal(VERSION, pkg.version)
   assert.equal(ROUTE_PREFIX, '/dsh-cost-workbench')
   assert.equal(typeof apply, 'function')
   assert.equal(typeof createWorkbench, 'function')
@@ -97,7 +98,7 @@ test('/api/health：仅回环地址可访问，GET 才允许', async () => {
   for (const addr of ['127.0.0.1', '::1', '::ffff:127.0.0.1']) {
     const r = await request(handler, '/dsh-cost-workbench/api/health', { remoteAddress: addr })
     assert.equal(r.status, 200)
-    assert.deepEqual(r.json, { ok: true, name: 'dsh-cost-workbench', version: '0.1.0' })
+    assert.deepEqual(r.json, { ok: true, name: 'dsh-cost-workbench', version: VERSION })
     assert.equal(r.headers['content-type'], 'application/json; charset=utf-8')
     assert.equal(r.headers['cache-control'], 'no-store')
     assert.equal(r.headers['x-content-type-options'], 'nosniff')

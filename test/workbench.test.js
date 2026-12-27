@@ -63,6 +63,39 @@ test('decodeZstdFrames：多帧 zstd 逐帧解压并拼接', () => {
   assert.equal(decodeZstdFrames(zlib.zstdCompressSync(tricky)), tricky.toString('utf8'))
 })
 
+test('decodeZstdFrames：大量帧只解压一次，不重复拼接也不吞掉后续帧', () => {
+  // 回归：旧实现从每个魔数出现的位置都解压到缓冲末尾；在 Node 24.22（Electron 44）里
+  // zstdDecompressSync 会把后面的帧一并解出，几百帧的小文件会膨胀成几百 MB 的重复文本。
+  const line = Buffer.from('{"type":"chunk","text":"hello world 你好"}\n', 'utf8')
+  const frame = zlib.zstdCompressSync(line)
+  const frames = 300
+  const buf = Buffer.concat(Array.from({ length: frames }, () => frame))
+  const out = decodeZstdFrames(buf)
+  assert.equal(out, line.toString('utf8').repeat(frames))
+  assert.equal(Buffer.byteLength(out), line.length * frames)
+})
+
+test('decodeZstdFrames：校验和、可跳过帧、截断的尾帧', () => {
+  const a = Buffer.from('{"type":"a"}\n', 'utf8')
+  const b = Buffer.from('{"type":"b"}\n', 'utf8')
+  const constants = zlib.constants || {}
+  // 带校验和的帧（尾部多 4 字节）：Node 版本支持该参数时顺带验证帧长计算
+  let frameA = zlib.zstdCompressSync(a)
+  if (constants.ZSTD_c_checksumFlag !== undefined) {
+    const withChecksum = zlib.zstdCompressSync(a, { params: { [constants.ZSTD_c_checksumFlag]: 1 } })
+    assert.ok(withChecksum.length > frameA.length)
+    frameA = withChecksum
+  }
+  const skippable = Buffer.alloc(12)
+  skippable.writeUInt32LE(0x184d2a53, 0) // 可跳过帧魔数 0x184D2A50..0x184D2A5F
+  skippable.writeUInt32LE(4, 4)
+  const frameB = zlib.zstdCompressSync(b)
+  const truncated = frameB.subarray(0, Math.floor(frameB.length / 2))
+  assert.equal(decodeZstdFrames(Buffer.concat([frameA, skippable, frameB])), '{"type":"a"}\n{"type":"b"}\n')
+  // 尾帧只写了一半：前面的完整帧仍可用
+  assert.equal(decodeZstdFrames(Buffer.concat([frameA, truncated])), '{"type":"a"}\n')
+})
+
 test('decodeZstdFrames：没有帧时报错', () => {
   assert.throws(() => decodeZstdFrames(Buffer.from('not zstd at all')), /没有可读的 zstd 帧/)
   assert.throws(() => decodeZstdFrames(Buffer.alloc(0)), /没有可读的 zstd 帧/)
