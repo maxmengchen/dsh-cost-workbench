@@ -75,7 +75,13 @@ dsh plugin --profile desktop add file:C:/path/to/dsh-cost-workbench-0.2.1.tgz
 ```
 
 - 装完后不依赖本仓库目录，删掉 tgz 也没关系；升级时重新打包再 `add file:…` 覆盖即可。
-- 也可以不打包，直接下载 GitHub 的归档压缩包 `https://github.com/maxmengchen/dsh-cost-workbench/archive/refs/heads/main.tar.gz` 再 `add file:…`（解压后 `package.json` 在 `package/` 目录里）。
+- 也可以跳过打包，直接让 dsh 从 GitHub 的归档压缩包安装：
+
+  ```bash
+  dsh plugin --profile desktop add https://github.com/maxmengchen/dsh-cost-workbench/archive/refs/heads/main.tar.gz
+  ```
+
+  或者先把 `https://github.com/maxmengchen/dsh-cost-workbench/archive/refs/heads/main.tar.gz` 下载下来，再 `add file:…`（解压后 `package.json` 在 `package/` 目录里）。
 
 ### 方式四：离线脚本（不依赖 pnpm、不联网）
 

@@ -3,7 +3,7 @@
 ## 0.2.1（2026-12-27）
 
 - 费用工作台改为独立公开仓库 [maxmengchen/dsh-cost-workbench](https://github.com/maxmengchen/dsh-cost-workbench)（默认分支 `main`），不再和抢单插件共用私有仓库 `maxmengchen/dsh`。
-- README 安装命令更新为 `dsh plugin --profile desktop add github:maxmengchen/dsh-cost-workbench`；仓库公开后 GitHub 网页与归档压缩包链接恢复可用，删除「404 不要用 tar.gz」的提醒，并补充克隆与归档压缩包下载说明。
+- README 安装命令更新为 `dsh plugin --profile desktop add github:maxmengchen/dsh-cost-workbench`；仓库公开后 GitHub 网页与归档压缩包链接恢复可用（也支持 `dsh plugin --profile desktop add https://github.com/maxmengchen/dsh-cost-workbench/archive/refs/heads/main.tar.gz`），删除「404 不要用 tar.gz」的提醒，并补充克隆与归档压缩包说明。
 
 ## 0.2.0（2026-12-27）
 
