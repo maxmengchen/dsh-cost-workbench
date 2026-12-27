@@ -316,5 +316,8 @@
   "ov.freeAddSubmit": "Añadir a la lista de gratuitos",
   "ov.freeAddWorking": "Guardando…",
   "ov.freeAddDone": "Añadido a modelos gratuitos: {model}",
-  "ov.freeAddFailed": "No se pudo añadir: {error}"
+  "ov.freeAddFailed": "No se pudo añadir: {error}",
+  "ov.freeTopToken": "Desglose de tokens de modelos gratuitos ({n})",
+  "ov.freeTopTokenHint": "Ordenado por consumo de tokens en llamadas gratuitas; la barra es relativa al modelo gratuito que más gasta",
+  "ov.freeTokenNote": "Tokens = entrada (incluidas lecturas y escrituras de caché) + salida de las llamadas gratuitas; la proporción es sobre todos los tokens gratuitos; a igualdad, se ordena por número de llamadas."
 }

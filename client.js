@@ -13,7 +13,7 @@ window.__ModuleLoader__.load({
 
     const NS = 'dsh-cost-workbench'
     const API = '/dsh-cost-workbench'
-    const VERSION = '0.3.2'
+    const VERSION = '0.3.3'
 
     // 支持的语言（与 lib/i18n.js 的 LANGUAGES 保持一致）与各语言下侧栏入口的名称（与字典里的 app.nav 一致）。
     const LANGS = [
@@ -236,6 +236,8 @@ window.__ModuleLoader__.load({
       '.cw-tip-tip-text { display: block; color: var(--cw-text); opacity: 0.86; }',
       // 模型费用 / Token 双视图与“添加免费模型”。
       '.cw-card-title-main { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }',
+      '.cw-card-title > .cw-view-toggle, .cw-card-title > .cw-section-extra { align-self: center; }',
+      '.cw-section-extra { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }',
       '.cw-view-toggle { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--cw-panel-2); border: 1px solid var(--cw-border); flex: none; }',
       '.cw-view-btn { border: none; background: transparent; color: var(--cw-muted); font: inherit; font-size: 12px; line-height: 1; padding: 5px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap; }',
       '.cw-view-btn:hover { color: var(--cw-text); }',
@@ -386,6 +388,7 @@ window.__ModuleLoader__.load({
       const freeModels = data.freeModels || []
       // 模型卡片有「费用 / Token」两种视图；免费区块可展开“添加免费模型”。
       const [modelView, setModelView] = useState('cost')
+      const [freeView, setFreeView] = useState('cost')
       const [addOpen, setAddOpen] = useState(false)
       const [manualKey, setManualKey] = useState('')
       const [addBusy, setAddBusy] = useState(false)
@@ -399,6 +402,9 @@ window.__ModuleLoader__.load({
       const maxModelCost = topModels.length > 0 ? Math.max(1e-9, num(topModels[0].cost)) : 1
       const maxModelTokens = tokenModels.length > 0 ? Math.max(1, num(tokenModels[0].totalTokens)) : 1
       const maxFreeSaved = freeModels.reduce(function (mx, m) { return Math.max(mx, num(m.freeSaved)) }, 0)
+      // 免费模型区块同样有「费用 / Token」两种视图：Token 视图按免费调用的 token 排序。
+      const tokenFreeModels = freeModels.slice().sort(function (a, b) { return num(b.freeTokens) - num(a.freeTokens) || num(b.freeCalls) - num(a.freeCalls) })
+      const maxFreeTokens = tokenFreeModels.length > 0 ? Math.max(1, num(tokenFreeModels[0].freeTokens)) : 1
       const topSessions = useMemo(function () {
         return (data.sessions || []).slice().sort(function (a, b) { return num(b.cost) - num(a.cost) || num(b.updatedAt) - num(a.updatedAt) }).slice(0, 5)
       }, [data.sessions])
@@ -586,12 +592,18 @@ window.__ModuleLoader__.load({
         ),
 
         h(Section, {
-          title: t('ov.freeTop', { n: freeModels.length }),
-          hint: t('ov.freeTopHint'),
-          extra: h('button', {
-            type: 'button', className: 'cw-btn sm' + (addOpen ? ' active' : ''), 'aria-expanded': addOpen,
-            onClick: function () { setAddOpen(!addOpen); setAddMsg(null) },
-          }, t('ov.freeAdd')),
+          title: freeView === 'token' ? t('ov.freeTopToken', { n: freeModels.length }) : t('ov.freeTop', { n: freeModels.length }),
+          hint: freeView === 'token' ? t('ov.freeTopTokenHint') : t('ov.freeTopHint'),
+          extra: h('div', { className: 'cw-section-extra' },
+            h('div', { className: 'cw-view-toggle', role: 'group', 'aria-label': t('ov.viewCost') + ' / ' + t('ov.viewToken') },
+              h('button', { type: 'button', className: 'cw-view-btn' + (freeView === 'cost' ? ' active' : ''), 'aria-pressed': freeView === 'cost', onClick: function () { setFreeView('cost') } }, t('ov.viewCost')),
+              h('button', { type: 'button', className: 'cw-view-btn' + (freeView === 'token' ? ' active' : ''), 'aria-pressed': freeView === 'token', onClick: function () { setFreeView('token') } }, t('ov.viewToken'))
+            ),
+            h('button', {
+              type: 'button', className: 'cw-btn sm' + (addOpen ? ' active' : ''), 'aria-expanded': addOpen,
+              onClick: function () { setAddOpen(!addOpen); setAddMsg(null) },
+            }, t('ov.freeAdd'))
+          ),
         },
           addMsg ? h('div', { className: 'cw-free-add-msg ' + (addMsg.ok ? 'ok' : 'err'), role: 'status' }, addMsg.text) : null,
           addOpen ? h('div', { className: 'cw-free-add' },
@@ -626,9 +638,13 @@ window.__ModuleLoader__.load({
                 num(totals.freeUnknownCalls) > 0 ? h('div', { className: 'cw-free-note' }, t('ov.freeUnknown', { calls: fmtInt(totals.freeUnknownCalls), tokens: tk(totals.freeUnknownTokens) })) : null,
                 num(totals.freeUnknownCalls) > 0 ? h('div', { className: 'cw-free-note hint' }, t('ov.freeUnknownHint')) : null
               ),
-              h('div', { className: 'cw-kv' }, freeModels.map(function (m) {
+              h('div', { className: 'cw-kv' }, (freeView === 'token' ? tokenFreeModels : freeModels).map(function (m) {
                 const saved = num(m.freeSaved)
-                const w = maxFreeSaved > 0 && saved > 0 ? Math.max(1, Math.round(saved / maxFreeSaved * 100)) : 0
+                const freeTok = num(m.freeTokens)
+                const isToken = freeView === 'token'
+                const ratio = isToken ? freeTok / maxFreeTokens : (maxFreeSaved > 0 ? saved / maxFreeSaved : 0)
+                const w = ratio > 0 ? Math.max(1, Math.round(ratio * 100)) : 0
+                const share = num(totals.freeTokens) > 0 ? freeTok / num(totals.freeTokens) : 0
                 return h('div', { key: m.key, className: 'cw-kv-row' },
                   h('div', { className: 'cw-kv-name', title: m.key },
                     h('div', { className: 'cw-free-name' },
@@ -636,15 +652,20 @@ window.__ModuleLoader__.load({
                       h(Badge, { tone: 'good' }, t('ov.freeBadge'))
                     ),
                     h('div', { className: 'cw-kv-sub', style: { marginLeft: 0 } },
-                      t('ov.freeItemMeta', { calls: fmtInt(m.freeCalls), tokens: tk(m.freeTokens), rate: fmtPct(m.cacheHitRate) })
+                      isToken
+                        ? t('ov.modelMeta', { calls: fmtInt(m.freeCalls), rate: fmtPct(m.cacheHitRate) })
+                        : t('ov.freeItemMeta', { calls: fmtInt(m.freeCalls), tokens: tk(freeTok), rate: fmtPct(m.cacheHitRate) })
                     )
                   ),
-                  h('div', { className: 'cw-kv-bar cw-free-bar' + (saved > 0 ? '' : ' empty') }, saved > 0 ? h('i', { style: { width: w + '%' } }) : null),
-                  h('div', { className: 'cw-kv-val' }, saved > 0
-                    ? t('ov.freeItemSaved', { amount: fmtMoney(saved) })
-                    : h('span', { className: 'cw-muted' }, t('ov.freeItemUnknown')))
+                  h('div', { className: 'cw-kv-bar cw-free-bar' + (w > 0 ? '' : ' empty') }, w > 0 ? h('i', { style: { width: w + '%' } }) : null),
+                  isToken
+                    ? h('div', { className: 'cw-kv-val', title: fmtInt(freeTok) + ' token' }, tk(freeTok), h('span', { className: 'cw-kv-sub' }, fmtPct(share)))
+                    : h('div', { className: 'cw-kv-val' }, saved > 0
+                        ? t('ov.freeItemSaved', { amount: fmtMoney(saved) })
+                        : h('span', { className: 'cw-muted' }, t('ov.freeItemUnknown')))
                 )
-              }))
+              })),
+              freeView === 'token' ? h('p', { className: 'cw-muted cw-small', style: { margin: '10px 0 0' } }, t('ov.freeTokenNote')) : null
             ),
           h('p', { className: 'cw-free-rule' }, t('ov.freeRule'))
         ),

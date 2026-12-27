@@ -316,5 +316,8 @@
   "ov.freeAddSubmit": "加入免費清單",
   "ov.freeAddWorking": "正在儲存…",
   "ov.freeAddDone": "已加入免費模型：{model}",
-  "ov.freeAddFailed": "新增失敗：{error}"
+  "ov.freeAddFailed": "新增失敗：{error}",
+  "ov.freeTopToken": "免費模型 Token 明細（{n}）",
+  "ov.freeTopTokenHint": "依免費呼叫的 Token 用量排序，長條長度相對於用量最高的免費模型",
+  "ov.freeTokenNote": "Token = 免費呼叫的輸入（含快取讀取與寫入）+ 輸出；占比為占全部免費呼叫 token 的比例；用量相同時依呼叫次數排序。"
 }

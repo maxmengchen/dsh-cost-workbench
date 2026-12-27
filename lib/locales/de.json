@@ -316,5 +316,8 @@
   "ov.freeAddSubmit": "Zur Gratis-Liste hinzufügen",
   "ov.freeAddWorking": "Wird gespeichert…",
   "ov.freeAddDone": "Als Gratis-Modell hinzugefügt: {model}",
-  "ov.freeAddFailed": "Hinzufügen fehlgeschlagen: {error}"
+  "ov.freeAddFailed": "Hinzufügen fehlgeschlagen: {error}",
+  "ov.freeTopToken": "Token-Aufschlüsselung kostenloser Modelle ({n})",
+  "ov.freeTopTokenHint": "Nach Token-Verbrauch in Gratis-Aufrufen sortiert; Balken relativ zum größten Gratis-Modell",
+  "ov.freeTokenNote": "Token = Eingabe (inkl. Cache-Lesen und -Schreiben) + Ausgabe der Gratis-Aufrufe; der Anteil bezieht sich auf alle Gratis-Token; bei Gleichstand nach Anzahl der Aufrufe."
 }

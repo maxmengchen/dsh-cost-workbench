@@ -316,5 +316,8 @@
   "ov.freeAddSubmit": "Add to free list",
   "ov.freeAddWorking": "Saving…",
   "ov.freeAddDone": "Added to free models: {model}",
-  "ov.freeAddFailed": "Could not add: {error}"
+  "ov.freeAddFailed": "Could not add: {error}",
+  "ov.freeTopToken": "Free model token breakdown ({n})",
+  "ov.freeTopTokenHint": "Sorted by tokens used in free calls; bar length is relative to the largest free model",
+  "ov.freeTokenNote": "Tokens = input (including cache reads and writes) + output for free calls; the share is of all free-call tokens; ties are ordered by number of calls."
 }

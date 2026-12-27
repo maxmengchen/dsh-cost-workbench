@@ -316,5 +316,8 @@
   "ov.freeAddSubmit": "無料リストに追加",
   "ov.freeAddWorking": "保存中…",
   "ov.freeAddDone": "無料モデルに追加しました：{model}",
-  "ov.freeAddFailed": "追加に失敗しました：{error}"
+  "ov.freeAddFailed": "追加に失敗しました：{error}",
+  "ov.freeTopToken": "無料モデルのトークン内訳（{n}）",
+  "ov.freeTopTokenHint": "無料呼び出しのトークン使用量順。バーの長さは最多の無料モデルとの相対値",
+  "ov.freeTokenNote": "トークン = 無料呼び出しの入力（キャッシュ読み取り・書き込みを含む）+ 出力。割合は全無料呼び出しのトークンに対する比率。同量の場合は呼び出し回数順。"
 }

@@ -453,7 +453,7 @@ test('/api/i18n：按语言返回字典，别名归一化，未知语言回落�
   assert.equal(zh.json.languages.length, 10)
   assert.deepEqual(zh.json.languages.map((l) => l.code), ['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'de', 'fr', 'es', 'pt', 'ru'])
   assert.equal(zh.json.messages['app.nav'], '费用工作台')
-  assert.equal(Object.keys(zh.json.messages).length, 318)
+  assert.equal(Object.keys(zh.json.messages).length, 321)
 
   const cases = [
     ['en', 'en', 'Cost Workbench'],
