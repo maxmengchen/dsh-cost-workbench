@@ -1,5 +1,10 @@
 # 更新日志
 
+## 0.2.1（2026-12-27）
+
+- 费用工作台改为独立公开仓库 [maxmengchen/dsh-cost-workbench](https://github.com/maxmengchen/dsh-cost-workbench)（默认分支 `main`），不再和抢单插件共用私有仓库 `maxmengchen/dsh`。
+- README 安装命令更新为 `dsh plugin --profile desktop add github:maxmengchen/dsh-cost-workbench`；仓库公开后 GitHub 网页与归档压缩包链接恢复可用，删除「404 不要用 tar.gz」的提醒，并补充克隆与归档压缩包下载说明。
+
 ## 0.2.0（2026-12-27）
 
 - 新增离线安装 / 卸载脚本 `scripts/install.mjs`（不依赖 pnpm、不联网）：直接改 profile 的 `package.json` 与 `pnpm-lock.yaml`，创建 / 删除 `node_modules/dsh-cost-workbench` 链接（Windows 用 junction），修改前自动备份为 `*.bak-cost-workbench-<时间>`；支持 `--profile`、`--dsh-home`、`--dry-run`、`--uninstall`，重复运行幂等。

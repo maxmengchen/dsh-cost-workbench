@@ -34,24 +34,25 @@
 ### 方式一：从 GitHub 一条命令安装（推荐）
 
 ```bash
-dsh plugin --profile desktop add github:maxmengchen/dsh#cost-workbench
+dsh plugin --profile desktop add github:maxmengchen/dsh-cost-workbench
 ```
 
 等价的写法（效果一样，哪个通用哪个）：
 
 ```bash
-dsh plugin --profile desktop add git+https://github.com/maxmengchen/dsh.git#cost-workbench
+dsh plugin --profile desktop add git+https://github.com/maxmengchen/dsh-cost-workbench.git
 ```
 
-- 需要本机装有 `git`，并且当前网络能 `git clone` 这个仓库。
-- 仓库的网页和 `…/archive/refs/heads/cost-workbench.tar.gz` 压缩包地址在本机网络下会返回 404，所以**不要**用 `https://github.com/…/archive/….tar.gz` 或 `codeload` 地址安装，用上面的 `github:` / `git+https://` 或下面的离线方式。
-- 升级：再执行一次同一条命令即可拉取 `cost-workbench` 分支最新提交；想锁定版本就写成 `github:maxmengchen/dsh#<commit>`。
+- 仓库是公开的，不需要登录或配置 Git 凭据，但需要本机装有 `git`。
+- 升级：再执行一次同一条命令即可拉取 `main` 分支最新提交；想锁定版本就写成 `github:maxmengchen/dsh-cost-workbench#<commit>`。
+- 想下载源码或压缩包：`https://github.com/maxmengchen/dsh-cost-workbench`（压缩包 `…/archive/refs/heads/main.tar.gz` 解压后 `package.json` 在顶层，对应下面「方式三」里的 `package/` 目录）。
 
 ### 方式二：本地目录 `link:` 安装（改代码后重启即生效）
 
-已经克隆了本仓库时：
+先克隆再链接；已经下载或解压了本仓库时，直接链接那个目录也可以：
 
 ```bash
+git clone https://github.com/maxmengchen/dsh-cost-workbench.git
 dsh plugin --profile desktop add link:C:/Users/<you>/Documents/deepseek-harness/default-workspace/dsh-cost-workbench
 ```
 
@@ -64,16 +65,17 @@ dsh plugin --profile desktop add link:C:/Users/<you>/Documents/deepseek-harness/
 
 ```bash
 npm pack
-# 生成 dsh-cost-workbench-0.2.0.tgz
+# 生成 dsh-cost-workbench-0.2.1.tgz
 ```
 
 把 tgz 拷到目标机器，然后：
 
 ```bash
-dsh plugin --profile desktop add file:C:/path/to/dsh-cost-workbench-0.2.0.tgz
+dsh plugin --profile desktop add file:C:/path/to/dsh-cost-workbench-0.2.1.tgz
 ```
 
 - 装完后不依赖本仓库目录，删掉 tgz 也没关系；升级时重新打包再 `add file:…` 覆盖即可。
+- 也可以不打包，直接下载 GitHub 的归档压缩包 `https://github.com/maxmengchen/dsh-cost-workbench/archive/refs/heads/main.tar.gz` 再 `add file:…`（解压后 `package.json` 在 `package/` 目录里）。
 
 ### 方式四：离线脚本（不依赖 pnpm、不联网）
 
