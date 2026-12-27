@@ -6,7 +6,7 @@
 
 ## 界面预览
 
-以下截图使用**虚构的演示数据**（编造的会话标题、工作区路径、会话 ID、模型调用与费用）在隔离环境中生成，不包含任何真实用户数据，仅用于展示界面（截图拍摄于 0.2.x 中文界面，0.3.0 起新增「设置」标签页与多语言，见下文）。
+以下截图使用**虚构的演示数据**（编造的会话标题、工作区路径、会话 ID、模型调用与费用）在隔离环境中生成，不包含任何真实用户数据，仅用于展示界面（截图拍摄于 0.2.x 中文界面，0.3.0 起新增「设置」标签页与多语言，0.3.1 起总览新增「免费模型已省」与「免费模型」区块，见下文）。
 
 | 总览 | 会话列表 |
 | --- | --- |
@@ -18,16 +18,16 @@
 
 左侧栏「费用工作台」打开后分五个标签页（总览、会话、工具与插件、优化建议、设置）：
 
-- **总览**：估算总费用、会话数、模型调用次数、缓存命中率、工具调用与归因费用、未定价 token 占比；费用构成（工具归因 / 对话生成）；最近 14 天每日费用柱状图；模型费用 Top 8；最贵的会话 Top 5。
+- **总览**：估算总费用、**免费模型已省**（按参考价估算这些免费调用原本要花的钱）、会话数、模型调用次数、缓存命中率、工具调用与归因费用、未定价 token 占比；费用构成（工具归因 / 对话生成）；最近 14 天每日费用柱状图；模型费用 Top 8（只列付费模型）；最贵的会话 Top 5；**免费模型**区块（单独列出每个免费模型的调用次数、token、缓存命中与已省金额；没有参考价的免费模型标注「参考价未知」，对应调用次数和 token 单独提示、不计入已省金额）。
 - **会话**：全部会话列表，可按费用、最近更新、模型调用、Token 总数、工具调用排序，支持搜索标题 / 会话 ID / 工作区。点任意一行进入**单会话明细**：
   - 该会话的费用、调用次数、缓存命中率、工具调用、Token 合计；
   - 费用构成；
-  - 模型构成（每个模型 / 渠道的调用次数、Token、费用、未定价次数）；
+  - 模型构成（每个模型 / 渠道的调用次数、Token、费用、未定价次数；免费模型另外标注「免费，省 ¥x」或「免费（参考价未知）」）；
   - 工具 / 插件费用归因（调用次数、出错次数、归因费用）；
   - 最贵的 30 个步骤（轮次、步骤、模型、token 拆分、涉及工具、单步费用）；
   - 直接关联本会话的优化提示。
 - **工具与插件**：所有工具 / 插件按归因费用排序，展示调用次数、出错次数与失败率、平均耗时、涉及会话数、归因费用与占比；支持搜索。`mcp__` 开头的名称标为 MCP，其余标为“工具 / 插件”。
-- **优化建议**：按优先级（高 → 中 → 低 → 提示）再按涉及金额排序，可跳转到对应会话。
+- **优化建议**：按优先级（高 → 中 → 低 → 提示）再按涉及金额排序，可跳转到对应会话。只要有模型调用记录，就会附带一条「聊天省 token」的通用建议：先用你的数据说明模型调用次数、输入 / 输出比例与缓存命中，再给出 7 条具体做法（开头一次说清任务、一个会话只做一件事、大任务分段推进、纠偏一次说全、别把大段内容贴进对话、按难度挑模型、重复劳动写成脚本），并带一个“怎样布置任务”的对照示例。
 - **设置**：界面语言、自动刷新间隔、数据缓存时长三项，点「保存设置」立即生效并写入本机；「恢复默认」一键回到“跟随 DSH / 30 秒 / 30 秒”。
 
 其他行为：
@@ -173,6 +173,7 @@ node scripts/install.mjs --uninstall                    # 离线脚本方式（�
     "a100million/deepseek-v4.1-flash-free": "free",
     "xiaohao100millionseek/deepseek-v4.1-flash-free": "free",
     "freellmapi/nemotron-3-ultra-550b": "free",
+    "some-free/*": { "free": true, "hit": 0.1, "miss": 2, "out": 8 },
     "ali/deepseek-v4.1-flash-1017": { "hit": [0.05, 0.1], "miss": [1.5, 3], "out": [6, 12] },
     "qiniuyun/*": { "hit": 0.1, "miss": 2, "out": 8 },
     "*/deepseek-v4.1-flash": { "hit": 0.02, "miss": 1, "out": 4 },
@@ -186,8 +187,9 @@ node scripts/install.mjs --uninstall                    # 离线脚本方式（�
 - 键是 `provider/model`（就是页面“模型 / 渠道”里显示的 `a100million / deepseek-v4.1-flash-free` 去掉斜杠两侧空格）；**不带斜杠时只按模型名匹配**。
 - 匹配优先级：**精确的 `provider/model` > `provider/*` > `*/model` > 仅 `model` > `*`**。
 - 值可以是：
-  - `"free"`（或 `0`、`false`、`{ "free": true }`）：单价全为 0，调用算作已定价、费用 0；
-  - `{ "hit": …, "miss": …, "out": … }`：分别是缓存命中输入、未命中输入、输出的单价，单位 **元 / 百万 token**。每项可以是数字（峰谷同价），也可以是 `[谷价, 峰价]` 两元数组；省略的项按 0 计；
+  - `"free"`（或 `0`、`false`、`{ "free": true }`）：单价全为 0，调用算作已定价、费用 0，并计入“免费模型”统计。节省金额按参考价估算：优先用内置 Flash / Pro 参考价（如果模型名命中），否则没有参考价、只计数不估算；
+  - `{ "free": true, "hit": …, "miss": …, "out": … }`：仍然免费，但把 `hit` / `miss` / `out` 当作**参考价**来估算“原本要花多少钱”（适合给没有内置参考价的免费模型，例如 `qiniu/conatus-free` 这类）。格式同下面的单价（数字或 `[谷价, 峰价]`）；参考价无效时依旧免费，只是不估算节省金额；
+  - `{ "hit": …, "miss": …, "out": … }`：分别是缓存命中输入、未命中输入、输出的单价，单位 **元 / 百万 token**。每项可以是数字（峰谷同价），也可以是 `[谷价, 峰价]` 两元数组；省略的项按 0 计。显式单价优先于“按名称免费”：名字里带 `free` 的模型只要在覆盖价里给了单价，就照常计费；
   - 也接受别名 `cacheHit`、`cacheMiss`、`input`、`output`。
 - `holidays`：`YYYY-MM-DD` 日期数组（北京时间），列出的日期全天按谷价；周末始终按谷价。
 - 无效条目不会生效，会在页面顶部的“单价配置提示”里列出原因；整个文件不是合法 JSON 时继续用内置价并提示错误。
@@ -200,7 +202,14 @@ node scripts/install.mjs --uninstall                    # 离线脚本方式（�
 | DeepSeek Flash | 0.02 / 0.04 | 1 / 2 | 4 / 8 |
 | DeepSeek Pro | 0.15 / 0.3 | 4.5 / 9 | 13.5 / 27 |
 
-- 仅按**模型名**匹配：名字里含 `deepseek` 且含独立的 `flash` 或 `pro`（例如 `deepseek-v4.1-flash`、`deepseek-v4.1-pro`、`deepseek-v4.1-flash-free`），**不区分 provider**。所以第三方中转的 DeepSeek 模型也会按官方参考价估算——这时建议会提醒你核对，或在上面的文件里把它们设为 `"free"` / 实际单价。名字里只有 `deepseek` 而没有 `flash` / `pro` 的（如 `deepseek-chat`、`deepseek-reasoner`）算未定价，可在覆盖价里自己配。
+- 仅按**模型名**匹配：名字里含 `deepseek` 且含独立的 `flash` 或 `pro`（例如 `deepseek-v4.1-flash`、`deepseek-v4.1-pro`、`deepseek-v4.1-flash-free`、`deepseek-v4.1-flash:free`），**不区分 provider**。单词边界认 `-`、`_`、`/`、`.`、`:`，所以 OpenRouter 风格的 `:free` 后缀也能命中。所以第三方中转的 DeepSeek 模型也会按官方参考价估算——这时建议会提醒你核对，或在上面的文件里把它们设为 `"free"` / 实际单价。名字里只有 `deepseek` 而没有 `flash` / `pro` 的（如 `deepseek-chat`、`deepseek-reasoner`）算未定价，可在覆盖价里自己配。
+- **名字带 `free` 的模型自动免费**：模型名（最后一个 `/` 之后的部分）里带独立的 `free` 词元的，例如 `deepseek-v4.1-flash-free`、`qiniu/conatus-free`、`deepseek/deepseek-v4.1-flash:free`（OpenRouter 风格），即使命中了 Flash / Pro 也不会按内置价收费，而是自动按免费计（费用 0、标为“按名称免费”），并单独计入总览的「免费模型」。`free` 前后不能紧挨字母或数字（`freeway`、`cofree`、`free2` 不算），渠道名里的 `free` 不算。
+  - **名字里没有 `free` 的免费模型**（本地 Ollama / LM Studio 模型、免费渠道、免费活动等）不会被自动识别：默认按内置价估算或记为未定价。在覆盖价里按渠道或模型显式写 `"free"`，例如 `"ollama/*": "free"`、`"my-free-channel/model-name": "free"`；只想给某些模型免费就别用 `provider/*`，写精确的 `provider/model`。
+  - **名字里带 `free` 但其实收费的模型**：覆盖价优先，在覆盖价里给它写实际单价，就照常计费、不再算作免费。
+  - **免费但没有参考价的模型**（多数非 DeepSeek 的开源免费模型）：只统计调用次数与 token，显示“参考价未知”。想要估算节省金额，就用 `{ "free": true, "hit": …, "miss": …, "out": … }` 给一个参考价。
+  - 一句话：按名称免费只是启发式，不是渠道的真实资费；想完全自己控制，就在覆盖价里显式写 `"free"` 或实际单价。
+  - **节省金额怎么算**：用同一事件的北京时间峰谷、按参考价算出“如果按参考价收费要花多少钱”。参考价来源：模型名命中内置 Flash / Pro 时用内置参考价；没有命中的（如 `qiniu/conatus-free`）可以在覆盖价里写 `{ "free": true, "hit": …, "miss": …, "out": … }` 给一个参考价；都没有时只统计调用次数和 token，显示“参考价未知”，不计入已省金额。
+  - 节省金额是**参考价估算，不是账单**，也不代表实际省下了这么多钱。
 - 高峰时段：北京时间周一至周五 9:00–12:00、14:00–18:00；其余时段、周末与 `holidays` 为谷价。节假日不会自动识别，请自己写进 `holidays`。
 - 价格最后核对：2026-12-15。官方调价后请自行用 `overrides` 覆盖。
 
@@ -231,6 +240,10 @@ node scripts/install.mjs --uninstall                    # 离线脚本方式（�
 | `tool-calls` | 调用次数最多的工具 ≥ 50 次，且它不是归因费用最高者 | 低 |
 | `tool-errors` | 工具调用 ≥ 5 次、出错 ≥ 2 次、失败率 ≥ 20%，按出错次数最多取两个 | 失败率 ≥ 40% 中；否则低 |
 | `retries` | 存在模型重试 | 总次数 ≥ 20 高；≥ 5 中；其余低 |
+| `chat-habits` | 有模型调用记录（≥ 1 次且 token > 0）；不绑定具体会话，总览的优化建议里总会附带一条 | 提示 |
+
+- 免费模型（费用 0、未命中差价 0、不计入估算费用）不会触发 `low-cache`、`unpriced`、`reference-pricing` 这三条建议。
+- `chat-habits` 的 `tips` 是 `{ title, text }` 数组（当前 7 条），随 `lang` 参数切换语言；单会话明细里只包含绑定到该会话的建议，所以不会重复出现。
 
 ## 本机接口
 
@@ -238,7 +251,7 @@ node scripts/install.mjs --uninstall                    # 离线脚本方式（�
 
 | 路径 | 说明 |
 | --- | --- |
-| `GET /dsh-cost-workbench/api/overview[?refresh=1][&lang=en]` | 总览：`totals`、`models`、`tools`、`days`、`sessions`（摘要）、`suggestions`、`source`、`pricing`、`lang`、`rescanned`、`scanMs` |
+| `GET /dsh-cost-workbench/api/overview[?refresh=1][&lang=en]` | 总览：`totals`（含 `freeCalls`、`freeTokens`、`freeSaved`、`freeUnknownCalls`、`freeUnknownTokens`）、`models`、`freeModels`（免费模型，按已省金额降序）、`tools`、`days`、`sessions`（摘要，含同名字段）、`suggestions`、`source`、`pricing`、`lang`、`rescanned`、`scanMs` |
 | `GET /dsh-cost-workbench/api/session?id=<id>[?refresh=1][&lang=en]` | 单会话：`session`（含前 30 个最贵 `steps` 与 `totalSteps`）、本会话的 `suggestions` |
 | `GET /dsh-cost-workbench/api/i18n[?lang=<code>]` | 界面文案字典：`lang`（实际生效的规范语言代码）、`defaultLang`、`languages`、`messages`；未知语言回落到 `zh-CN` |
 | `GET /dsh-cost-workbench/api/settings` | 当前设置：`settings`（`language`、`refreshIntervalSec`、`cacheTtlSec`）、`defaults`、`options`、`settingsPath`、`error`、`warnings` |
@@ -278,3 +291,5 @@ npm test          # node --test test/*.test.js
 - 峰谷价按事件时间判断，节假日需手动配置；DeepSeek 官方调价后内置表可能过时，用 `overrides` 覆盖即可。
 - 单会话明细最多展示最贵的 30 步（总步数另行显示）；总览里的模型只展示费用前 8。
 - 在「设置」里切换语言后，工作台内的标题、标签、文案与优化建议立即更新；宿主左侧栏的入口名由宿主在渲染侧栏时取一次，要等宿主下次重新渲染侧栏才会更新（与 DSH 内置面板的做法一致）。插件在 DSH 插件管理列表里的名称与简介仍只有简体中文 / English 两种。
+- 免费判定是按模型名的启发式（独立 free 词元），不是渠道的真实资费：名字里没有 free 的免费模型、或名字带 free 的收费模型，用 `overrides` 指定。免费模型的“已省金额”是按参考价估算，没有参考价时只计数不估算。
+- 升级 / 修改插件文件后需要**完全退出并重开 DSH 宿主**：服务端代码与文案字典在宿主启动时加载并缓存，只刷新页面可能出现新界面配旧数据的错位（例如界面直接显示 `ov.freeTop` 这类文案 key）。

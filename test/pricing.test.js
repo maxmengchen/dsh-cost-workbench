@@ -6,6 +6,7 @@ import {
   beijingParts,
   classifyBuiltin,
   createPricer,
+  isFreeModelName,
   isPeakTime,
   normalizeUsage,
   overrideExample,
@@ -46,6 +47,10 @@ test('classifyBuiltin：只按模型名里的 deepseek + flash/pro 判断', () =
   assert.equal(classifyBuiltin('deepseek-pro'), 'pro')
   assert.equal(classifyBuiltin('deepseek-v4.1-Pro'), 'pro')
   assert.equal(classifyBuiltin('deepseek-flash-pro'), 'pro')
+  // OpenRouter 风格的 ":free" 后缀也算边界，能命中内置参考价
+  assert.equal(classifyBuiltin('deepseek-v4.1-flash:free'), 'flash')
+  assert.equal(classifyBuiltin('deepseek/deepseek-v4.1-pro:free'), 'pro')
+  assert.equal(classifyBuiltin('deepseek-v4.1-flash:ref'), 'flash')
   assert.equal(classifyBuiltin('deepseek-reasoner'), null)
   assert.equal(classifyBuiltin('deepseek-chat'), null)
   assert.equal(classifyBuiltin('my-deepseek-proxy'), null)
@@ -86,7 +91,16 @@ test('parseOverrideEntry：free / 0 / false 与 {hit,miss,out}', () => {
     const p = parseOverrideEntry(v)
     assert.equal(p.kind, 'free')
     assert.deepEqual([p.hit, p.miss, p.out], [[0, 0], [0, 0], [0, 0]])
+    assert.equal(p.ref, null)
   }
+  // free 条目可附带参考价 ref（只用于估算节省金额）
+  const withRef = parseOverrideEntry({ free: true, hit: 0.1, miss: [1, 2], out: 4 })
+  assert.equal(withRef.kind, 'free')
+  assert.deepEqual(withRef.ref, { hit: [0.1, 0.1], miss: [1, 2], out: [4, 4] })
+  assert.equal(parseOverrideEntry({ free: true, hit: 'x', miss: 1, out: 2 }).ref, null)
+  assert.equal(parseOverrideEntry({ free: true, hit: [1, 2, 3] }).ref, null)
+  const partialRef = parseOverrideEntry({ free: true, out: 8 })
+  assert.deepEqual(partialRef.ref, { hit: [0, 0], miss: [0, 0], out: [8, 8] })
   const full = parseOverrideEntry({ hit: 0.02, miss: 1, out: 4 })
   assert.deepEqual(full, { kind: 'override', label: '自定义单价', hit: [0.02, 0.02], miss: [1, 1], out: [4, 4] })
   const aliases = parseOverrideEntry({ cacheHit: [0.5, 1], input: [5, 10] })
@@ -144,7 +158,7 @@ test('createPricer：内置 Flash 谷价 / 峰价与 missPenalty', () => {
   assert.equal(valley.priced, true)
   assert.deepEqual(valley.rates, { hit: 0.02, miss: 1, out: 4 })
 
-  const peak = pricer.price('a100million', 'deepseek-v4.1-flash-free', BIG_USAGE, PEAK_MON_10)
+  const peak = pricer.price('a100million', 'deepseek-v4.1-flash-1017', BIG_USAGE, PEAK_MON_10)
   assert.equal(peak.cost, 6.28)
   assert.equal(peak.missPenalty, 2.156)
   assert.equal(peak.tier, 'peak')
@@ -238,4 +252,102 @@ test('roundMoney 与 overrideExample', () => {
   assert.equal(roundMoney(-2.3456789), -2.345679)
   assert.equal(roundMoney('abc'), 0)
   assert.equal(overrideExample('a100million', 'deepseek-v4.1-flash-free'), '"a100million/deepseek-v4.1-flash-free": { "hit": 0.02, "miss": 1, "out": 4 }')
+})
+
+test('isFreeModelName：只认模型名（最后一个 / 之后）里独立的 free 词元', () => {
+  for (const m of ['deepseek-v4.1-flash-free', 'qiniu/conatus-free', 'conatus-free', 'FREE', 'free-model', 'deepseek/foo_free', 'x/free', 'a/nemotron-free-v2']) {
+    assert.equal(isFreeModelName(m), true, String(m))
+  }
+  for (const m of ['', '   ', null, undefined, 'deepseek-v4.1-flash', 'freeway-1', 'cofree', 'free2', '2free', 'free-provider/deepseek-v4.1-flash', 'a/free/foo']) {
+    assert.equal(isFreeModelName(m), false, String(m))
+  }
+})
+
+test('createPricer：模型名带独立 free 自动免费，并按内置参考价估算节省', () => {
+  const pricer = createPricer({})
+  // 峰价：未命中 1.1M × 2 + 命中 2M × 0.04 + 输出 0.5M × 8 = 6.28（原本按内置 Flash 价要花的钱）
+  const peak = pricer.price('a100million', 'deepseek-v4.1-flash-free', BIG_USAGE, PEAK_MON_10)
+  assert.equal(peak.priced, true)
+  assert.equal(peak.source, 'free')
+  assert.equal(peak.label, '按名称免费')
+  assert.equal(peak.cost, 0)
+  assert.equal(peak.missPenalty, 0)
+  assert.equal(peak.savedKnown, true)
+  assert.equal(peak.saved, 6.28)
+  assert.equal(peak.tier, 'peak')
+  assert.deepEqual(peak.rates, { hit: 0, miss: 0, out: 0 })
+  // 谷价：未命中 1.1M × 1 + 命中 2M × 0.02 + 输出 0.5M × 4 = 3.14
+  const valley = pricer.price('a100million', 'deepseek-v4.1-flash-free', BIG_USAGE, VALLEY_MON_20)
+  assert.equal(valley.cost, 0)
+  assert.equal(valley.savedKnown, true)
+  assert.equal(valley.saved, 3.14)
+  assert.equal(valley.tier, 'valley')
+  // Pro 参考价
+  const pro = pricer.price('x', 'deepseek-v4-pro-free', BIG_USAGE, PEAK_MON_10)
+  assert.equal(pro.source, 'free')
+  assert.equal(pro.savedKnown, true)
+  assert.equal(pro.saved, roundMoney(1.1 * BUILTIN_PRICES.pro.miss[1] + 2 * BUILTIN_PRICES.pro.hit[1] + 0.5 * BUILTIN_PRICES.pro.out[1]))
+  // OpenRouter 风格的 ":free" 后缀：同样自动免费，并按内置 Flash 参考价估算
+  const colon = pricer.price('openrouter', 'deepseek/deepseek-v4.1-flash:free', BIG_USAGE, PEAK_MON_10)
+  assert.equal(colon.source, 'free')
+  assert.equal(colon.cost, 0)
+  assert.equal(colon.savedKnown, true)
+  assert.equal(colon.saved, 6.28)
+  // 没有内置参考价的模型：免费，但无法估算节省
+  const unknown = pricer.price('nianqian1b', 'qiniu/conatus-free', BIG_USAGE, PEAK_MON_10)
+  assert.equal(unknown.priced, true)
+  assert.equal(unknown.source, 'free')
+  assert.equal(unknown.cost, 0)
+  assert.equal(unknown.saved, 0)
+  assert.equal(unknown.savedKnown, false)
+  // 只是包含 free 字样（freeway / cofree）或 free 出现在渠道名里：不自动免费
+  assert.equal(pricer.price('x', 'deepseek-flash-freeway', BIG_USAGE, PEAK_MON_10).source, 'builtin')
+  assert.equal(pricer.price('x', 'free-provider/deepseek-v4.1-flash', BIG_USAGE, PEAK_MON_10).source, 'builtin')
+  assert.equal(pricer.price('x', 'cofree-1', BIG_USAGE, PEAK_MON_10).source, 'none')
+  // 非免费模型：saved 恒为 0
+  const paid = pricer.price('deepseek', 'deepseek-v4.1-flash', BIG_USAGE, VALLEY_MON_20)
+  assert.equal(paid.source, 'builtin')
+  assert.equal(paid.saved, 0)
+  assert.equal(paid.savedKnown, false)
+})
+
+test('createPricer：覆盖价优先于按名称免费，free 条目可带参考价 ref', () => {
+  const pricer = createPricer({
+    overrides: {
+      'paid/*': { hit: 0.1, miss: 1, out: 4 },
+      'ref/*': { free: true, hit: [0.1, 0.2], miss: [1, 2], out: [4, 8] },
+      'badref/*': { free: true, hit: -1 },
+      'plain/*': 'free',
+    },
+  })
+  // 显式单价优先：名字里带 free 也照常计费，不估算节省
+  const paid = pricer.price('paid', 'deepseek-v4.1-flash-free', BIG_USAGE, PEAK_MON_10)
+  assert.equal(paid.source, 'override')
+  assert.equal(paid.cost, roundMoney(1.1 * 1 + 2 * 0.1 + 0.5 * 4))
+  assert.equal(paid.saved, 0)
+  assert.equal(paid.savedKnown, false)
+  // free + ref：免费，节省按 ref 的峰谷价估算（不看内置价）
+  const refValley = pricer.price('ref', 'mystery-free', BIG_USAGE, VALLEY_MON_20)
+  assert.equal(refValley.source, 'free')
+  assert.equal(refValley.cost, 0)
+  assert.equal(refValley.savedKnown, true)
+  assert.equal(refValley.saved, roundMoney(1.1 * 1 + 2 * 0.1 + 0.5 * 4))
+  const refPeak = pricer.price('ref', 'mystery-free', BIG_USAGE, PEAK_MON_10)
+  assert.equal(refPeak.saved, roundMoney(1.1 * 2 + 2 * 0.2 + 0.5 * 8))
+  // ref 无效：仍然免费，只是不估算
+  const badRef = pricer.price('badref', 'mystery-free', BIG_USAGE, PEAK_MON_10)
+  assert.equal(badRef.source, 'free')
+  assert.equal(badRef.cost, 0)
+  assert.equal(badRef.saved, 0)
+  assert.equal(badRef.savedKnown, false)
+  // 显式 free 且名字带内置参考价（flash）：按内置价估算
+  const plain = pricer.price('plain', 'deepseek-v4.1-flash-free', BIG_USAGE, PEAK_MON_10)
+  assert.equal(plain.source, 'free')
+  assert.equal(plain.savedKnown, true)
+  assert.equal(plain.saved, 6.28)
+  // 显式 free 且没有参考价
+  const plainNoRef = pricer.price('plain', 'no-price-free', BIG_USAGE, PEAK_MON_10)
+  assert.equal(plainNoRef.source, 'free')
+  assert.equal(plainNoRef.cost, 0)
+  assert.equal(plainNoRef.savedKnown, false)
 })

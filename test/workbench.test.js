@@ -336,7 +336,7 @@ test('createWorkbench：单价配置生效、配置变化清空缓存、坏配�
   const { dshHome, sessionsDir, configPath } = setup()
   writeSession(sessionsDir, 'ws', 's1', [
     { type: 'session', id: 's1', createdAt: VALLEY, cwd: '/w' },
-    msg(1, 1, 'a100million', 'deepseek-v4.1-flash-free', { inputTokens: 1_000_000, outputTokens: 100_000 }, VALLEY),
+    msg(1, 1, 'a100million', 'deepseek-v4.1-flash-1017', { inputTokens: 1_000_000, outputTokens: 100_000 }, VALLEY),
   ])
   writeSession(sessionsDir, 'ws', 's2', [
     { type: 'session', id: 's2', createdAt: PEAK, cwd: '/w' },
@@ -349,7 +349,11 @@ test('createWorkbench：单价配置生效、配置变化清空缓存、坏配�
   assert.equal(base1.pricing.configFound, false)
   const ref = base1.suggestions.find((s) => s.kind === 'reference-pricing')
   assert.ok(ref)
-  assert.match(ref.action, /"a100million\/deepseek-v4\.1-flash-free": "free"/)
+  assert.match(ref.action, /"a100million\/deepseek-v4\.1-flash-1017": "free"/)
+  // 没有免费模型时，免费统计为 0
+  assert.deepEqual(base1.freeModels, [])
+  assert.equal(base1.totals.freeCalls, 0)
+  assert.equal(base1.totals.freeSaved, 0)
 
   // 写覆盖价：a100million 免费 + 节假日把周一按谷价
   fs.writeFileSync(configPath, JSON.stringify({ overrides: { 'a100million/*': 'free' }, holidays: ['2026-12-28'] }), 'utf8')
@@ -362,6 +366,12 @@ test('createWorkbench：单价配置生效、配置变化清空缓存、坏配�
   assert.equal(cfg1.totals.cost, 1) // s1 免费，s2 节假日按谷价 1.0
   assert.equal(cfg1.models.find((m) => m.provider === 'a100million').freeCalls, 1)
   assert.equal(cfg1.suggestions.some((s) => s.kind === 'reference-pricing'), false)
+  // 免费模型单独列出，并按内置 Flash 参考价估算节省（s1 在谷价时段，原本要 1.4）
+  assert.deepEqual(cfg1.freeModels.map((m) => m.key), ['a100million / deepseek-v4.1-flash-1017'])
+  assert.equal(cfg1.freeModels[0].freeSaved, 1.4)
+  assert.equal(cfg1.totals.freeCalls, 1)
+  assert.equal(cfg1.totals.freeSaved, 1.4)
+  assert.equal(cfg1.totals.cost, 1)
 
   // 配置没变时不会清缓存
   const cfg2 = await wb.getOverview(true)

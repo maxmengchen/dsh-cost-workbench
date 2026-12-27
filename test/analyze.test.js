@@ -246,6 +246,103 @@ test('foldSession：免费覆盖与自定义单价会计入 pricedCalls 对应�
   assert.equal(custom.cost, 30)
 })
 
+test('foldSession / buildOverview：按名称免费的模型单独统计节省金额，不计入未定价与建议', () => {
+  const PEAK = Date.UTC(2026, 11, 28, 2, 0, 0) // 周一 10:00 峰价
+  // 峰价 Flash：未命中 1M × 2 + 输出 0.1M × 8 = 2.8；谷价 T0：1M × 1 + 0.1M × 4 = 1.4
+  const a = fold([
+    { type: 'session', id: 'sa', createdAt: T0, cwd: '/w/a' },
+    msg(1, 1, 'a100million', 'deepseek-v4.1-flash-free', { inputTokens: 1_000_000, outputTokens: 100_000 }, PEAK),
+    msg(1, 2, 'a100million', 'deepseek-v4.1-flash-free', { inputTokens: 1_000_000, outputTokens: 100_000 }, T0),
+    msg(1, 3, 'nianqian1b', 'qiniu/conatus-free', { inputTokens: 2_000_000, outputTokens: 50_000 }, T0),
+  ])
+  assert.equal(a.cost, 0)
+  assert.equal(a.pricedCalls, 3)
+  assert.equal(a.unpricedCalls, 0)
+  assert.equal(a.freeCalls, 3)
+  assert.equal(a.freeTokens, 4_250_000)
+  assert.equal(a.freeSaved, 4.2)
+  assert.equal(a.freeUnknownCalls, 1)
+  assert.equal(a.freeUnknownTokens, 2_050_000)
+  const flashFree = a.models.find((m) => m.provider === 'a100million')
+  assert.equal(flashFree.freeCalls, 2)
+  assert.equal(flashFree.builtinCalls, 0)
+  assert.equal(flashFree.cost, 0)
+  assert.equal(flashFree.missPenalty, 0)
+  assert.equal(flashFree.freeSaved, 4.2)
+  assert.equal(flashFree.freeUnknownCalls, 0)
+  const conatus = a.models.find((m) => m.provider === 'nianqian1b')
+  assert.equal(conatus.freeCalls, 1)
+  assert.equal(conatus.freeSaved, 0)
+  assert.equal(conatus.freeUnknownCalls, 1)
+  assert.equal(conatus.unpricedCalls, 0)
+
+  // 另一个会话：付费模型 + 带 ref 参考价的免费覆盖
+  const pricer2 = createPricer({ overrides: { 'acme/*': { free: true, hit: 0.5, miss: 2, out: 8 } } })
+  const b = fold([
+    { type: 'session', id: 'sb', createdAt: T0, cwd: '/w/b' },
+    msg(1, 1, 'deepseek', 'deepseek-v4.1-flash', { inputTokens: 1_000_000 }, T0), // ¥1.00
+    msg(1, 2, 'acme', 'mystery-free', { inputTokens: 1_000_000, outputTokens: 100_000 }, T0), // 免费；ref 谷价 2 + 0.8 = 2.8
+  ], pricer2.price)
+  assert.equal(b.cost, 1)
+  assert.equal(b.freeSaved, 2.8)
+
+  const ov = buildOverview([a, b], { now: 1, configPath: '/tmp/cfg.json' })
+  assert.equal(ov.totals.cost, 1)
+  assert.equal(ov.totals.freeCalls, 4)
+  assert.equal(ov.totals.freeSaved, 7)
+  assert.equal(ov.totals.freeUnknownCalls, 1)
+  assert.equal(ov.totals.freeUnknownTokens, 2_050_000)
+  // 免费模型单独成列，按已省金额降序；付费模型列表里只剩付费模型
+  assert.deepEqual(ov.freeModels.map((m) => m.key), ['a100million / deepseek-v4.1-flash-free', 'acme / mystery-free', 'nianqian1b / qiniu/conatus-free'])
+  assert.equal(ov.freeModels[0].freeSaved, 4.2)
+  assert.equal(ov.freeModels[0].cost, 0)
+  assert.equal(ov.freeModels[0].share, 0)
+  assert.equal(ov.freeModels[2].freeSaved, 0)
+  assert.deepEqual(ov.models.filter((m) => m.freeCalls === 0).map((m) => m.key), ['deepseek / deepseek-v4.1-flash'])
+  // 免费模型不触发 unpriced / low-cache / reference-pricing 建议
+  const sugKinds = ov.suggestions.map((s) => s.kind)
+  assert.equal(sugKinds.includes('unpriced'), false)
+  assert.equal(sugKinds.includes('low-cache'), false)
+  assert.equal(sugKinds.includes('reference-pricing'), false)
+  // 有模型调用时总会附带一条“聊天省 token”的通用建议，且不影响其他规则
+  const chat = ov.suggestions.find((s) => s.kind === 'chat-habits')
+  assert.ok(chat)
+  assert.equal(chat.severity, 'info')
+  assert.equal(chat.sessionId, null)
+  assert.equal(chat.tips.length, 7)
+  assert.ok(chat.tips.every((x) => x.title && x.text))
+  // 5 次调用；输入 6M、输出 0.35M → 约 17 倍
+  assert.match(chat.detail, /5 次模型调用/)
+  assert.match(chat.detail, /输入约为输出的 17 倍/)
+})
+
+test('buildSuggestions：chat-habits 按数据填入调用数与输入输出比，无调用时不出现', () => {
+  // 输入 300 万、命中 100 万、输出 10 万 → 输入是输出的 30 倍，缓存占输入 33.3%
+  const totals = { cost: 3, retries: 0, failedAttempts: 0, totalTokens: 3_100_000, unpricedTokens: 0, modelCalls: 5, inputTokens: 2_000_000, cacheReadTokens: 1_000_000, cacheWriteTokens: 0, outputTokens: 100_000 }
+  const list = buildSuggestions({ sessions: [], models: [], tools: [], totals, configPath: '/tmp/cfg.json' })
+  const chat = list.find((s) => s.kind === 'chat-habits')
+  assert.ok(chat)
+  assert.equal(chat.title, '怎么和 agent 聊天、布置任务更省 token')
+  assert.match(chat.detail, /5 次模型调用/)
+  assert.match(chat.detail, /其中 33\.3% 命中缓存/)
+  assert.match(chat.detail, /输入约为输出的 30 倍/)
+  assert.equal(chat.tips[0].title, '开头一次说清任务')
+  assert.equal(chat.tips[6].title, '重复劳动写成脚本')
+  // 英文环境走英文模板
+  const en = buildSuggestions({ sessions: [], models: [], tools: [], totals, configPath: '/tmp/cfg.json', lang: 'en' })
+  const enChat = en.find((s) => s.kind === 'chat-habits')
+  assert.equal(enChat.title, 'How to chat with your agent and assign tasks to save tokens')
+  assert.match(enChat.detail, /5 model calls/)
+  assert.equal(enChat.tips.length, 7)
+  // 没有任何模型调用（新用户 / 空数据）不出现这条建议
+  const empty = buildSuggestions({ sessions: [], models: [], tools: [], totals: { cost: 0, retries: 0, failedAttempts: 0, totalTokens: 0, unpricedTokens: 0, modelCalls: 0 }, configPath: '/tmp/cfg.json' })
+  assert.equal(empty.some((s) => s.kind === 'chat-habits'), false)
+  // 输出为 0 时比率显示占位符，不出现 NaN / Infinity
+  const noOut = buildSuggestions({ sessions: [], models: [], tools: [], totals: { ...totals, outputTokens: 0 }, configPath: '/tmp/cfg.json' })
+  const noOutChat = noOut.find((s) => s.kind === 'chat-habits')
+  assert.equal(/NaN|Infinity/.test(noOutChat.detail), false)
+})
+
 test('buildOverview：汇总两个会话', () => {
   const a = fold(sessionAEvents())
   const b = fold(sessionBEvents())

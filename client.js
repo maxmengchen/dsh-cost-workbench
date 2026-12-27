@@ -13,7 +13,7 @@ window.__ModuleLoader__.load({
 
     const NS = 'dsh-cost-workbench'
     const API = '/dsh-cost-workbench'
-    const VERSION = '0.3.0'
+    const VERSION = '0.3.1'
 
     // 支持的语言（与 lib/i18n.js 的 LANGUAGES 保持一致）与各语言下侧栏入口的名称（与字典里的 app.nav 一致）。
     const LANGS = [
@@ -217,6 +217,23 @@ window.__ModuleLoader__.load({
       '.cw-set-status.err { color: var(--cw-bad); }',
       '.cw-set-meta { font-size: 12px; color: var(--cw-muted); overflow-wrap: anywhere; line-height: 1.6; }',
       '@media (max-width: 720px) { .cw-set-row { grid-template-columns: minmax(0, 1fr); } }',
+      // 免费模型区块（.cw-free-*）。
+      '.cw-free-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 10px 12px; margin-bottom: 12px; border-radius: 10px; background: color-mix(in srgb, var(--cw-good) 8%, transparent); border: 1px solid color-mix(in srgb, var(--cw-good) 26%, transparent); }',
+      '.cw-free-total-main { font-size: 18px; font-weight: 700; color: var(--cw-good); font-variant-numeric: tabular-nums; }',
+      '.cw-free-note { flex-basis: 100%; font-size: 12px; color: var(--cw-warn); line-height: 1.5; }',
+      '.cw-free-name { display: flex; align-items: center; gap: 6px; min-width: 0; }',
+      '.cw-free-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }',
+      '.cw-free-name .cw-badge { flex: none; }',
+      '.cw-free-bar > i { background: var(--cw-good); }',
+      '.cw-free-bar.empty { opacity: 0.5; }',
+      '.cw-free-note.hint { color: var(--cw-muted); }',
+      '.cw-free-rule { margin: 10px 0 0; font-size: 12px; color: var(--cw-muted); line-height: 1.55; overflow-wrap: anywhere; }',
+      // 优化建议里的“聊天省 token”清单。
+      '.cw-tip-tips { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; counter-reset: cw-tip-tip; }',
+      '.cw-tip-tips > li { position: relative; padding: 8px 10px 8px 34px; border-radius: 8px; background: var(--cw-bg); border: 1px solid var(--cw-border); font-size: 13px; line-height: 1.6; counter-increment: cw-tip-tip; overflow-wrap: anywhere; }',
+      '.cw-tip-tips > li::before { content: counter(cw-tip-tip); position: absolute; left: 10px; top: 9px; width: 17px; height: 17px; border-radius: 50%; background: color-mix(in srgb, var(--cw-brand) 14%, transparent); color: var(--cw-brand); font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; }',
+      '.cw-tip-tip-title { display: block; font-weight: 600; color: var(--cw-text); }',
+      '.cw-tip-tip-text { display: block; color: var(--cw-text); opacity: 0.86; }',
     ].join('\n')
 
     // ---------- 基础组件 ----------
@@ -297,6 +314,7 @@ window.__ModuleLoader__.load({
       'tool-calls': 'kind.tool-calls',
       'tool-errors': 'kind.tool-errors',
       'retries': 'kind.retries',
+      'chat-habits': 'kind.chat-habits',
     }
 
     function SuggestionCard(props) {
@@ -313,6 +331,12 @@ window.__ModuleLoader__.load({
           h('h4', { className: 'cw-tip-title' }, s.title || ''),
           h('p', { className: 'cw-tip-text' }, s.detail || ''),
           s.action ? h('p', { className: 'cw-tip-action' }, h('b', null, t('sug.howto')), s.action) : null,
+          Array.isArray(s.tips) && s.tips.length > 0 ? h('ol', { className: 'cw-tip-tips' }, s.tips.map(function (tip, i) {
+            return h('li', { key: i },
+              h('strong', { className: 'cw-tip-tip-title' }, tip.title || ''),
+              tip.text ? h('span', { className: 'cw-tip-tip-text' }, tip.text) : null
+            )
+          })) : null,
           s.sessionId && props.onOpenSession ? h('div', { className: 'cw-tip-foot' },
             h('button', { type: 'button', className: 'cw-btn link', onClick: function () { props.onOpenSession(s.sessionId) } }, t('sug.openSession'))
           ) : null
@@ -331,8 +355,12 @@ window.__ModuleLoader__.load({
       const source = data.source || {}
       const pricing = data.pricing || {}
       const models = data.models || []
-      const topModels = models.slice(0, 8)
+      const freeModels = data.freeModels || []
+      // 「模型费用 Top」只列付费模型；免费模型在下方单独统计。
+      const paidModels = models.filter(function (m) { return num(m.freeCalls) === 0 })
+      const topModels = paidModels.slice(0, 8)
       const maxModelCost = topModels.length > 0 ? Math.max(1e-9, num(topModels[0].cost)) : 1
+      const maxFreeSaved = freeModels.reduce(function (mx, m) { return Math.max(mx, num(m.freeSaved)) }, 0)
       const topSessions = useMemo(function () {
         return (data.sessions || []).slice().sort(function (a, b) { return num(b.cost) - num(a.cost) || num(b.updatedAt) - num(a.updatedAt) }).slice(0, 5)
       }, [data.sessions])
@@ -349,6 +377,11 @@ window.__ModuleLoader__.load({
             label: t('ov.totalCost'), value: '¥' + fmtMoney(totals.cost), accent: true,
             sub: t('ov.pricedUnpriced', { priced: fmtInt(totals.pricedCalls), unpriced: fmtInt(totals.unpricedCalls) }),
             title: t('ov.totalCostTitle'),
+          }),
+          h(Stat, {
+            label: t('ov.freeSaved'), value: '¥' + fmtMoney(totals.freeSaved),
+            sub: t('ov.freeSavedSub', { calls: fmtInt(totals.freeCalls), tokens: tk(totals.freeTokens) }),
+            title: t('ov.freeSavedTitle'),
           }),
           h(Stat, {
             label: t('ov.sessions'), value: fmtInt(totals.sessions),
@@ -422,7 +455,7 @@ window.__ModuleLoader__.load({
                   h('div', { className: 'cw-kv-val' }, '¥' + fmtMoney(m.cost), h('span', { className: 'cw-kv-sub' }, fmtPct(m.share)))
                 )
               })),
-            models.length > topModels.length ? h('p', { className: 'cw-muted cw-small', style: { margin: '10px 0 0' } }, t('ov.modelsMore', { n: models.length })) : null
+            paidModels.length > topModels.length ? h('p', { className: 'cw-muted cw-small', style: { margin: '10px 0 0' } }, t('ov.modelsMore', { n: paidModels.length })) : null
           ),
           h(Section, { title: t('ov.topSessions', { n: topSessions.length }), hint: t('ov.topSessionsHint') },
             topSessions.length === 0 ? h('div', { className: 'cw-empty' }, t('ov.noSessions')) :
@@ -437,6 +470,38 @@ window.__ModuleLoader__.load({
               h('button', { type: 'button', className: 'cw-btn link', onClick: props.goSessions }, t('ov.viewAll', { n: data.sessions.length }))
             ) : null
           )
+        ),
+
+        h(Section, { title: t('ov.freeTop', { n: freeModels.length }), hint: t('ov.freeTopHint') },
+          freeModels.length === 0 ? h('div', { className: 'cw-empty' }, t('ov.noFreeModels')) :
+            h('div', null,
+              h('div', { className: 'cw-free-total' },
+                h('div', { className: 'cw-free-total-main' }, t('ov.freeTotal', { amount: fmtMoney(totals.freeSaved) })),
+                h('div', { className: 'cw-muted cw-small' }, t('ov.freeTotalSub', { calls: fmtInt(totals.freeCalls), tokens: tk(totals.freeTokens) })),
+                num(totals.freeUnknownCalls) > 0 ? h('div', { className: 'cw-free-note' }, t('ov.freeUnknown', { calls: fmtInt(totals.freeUnknownCalls), tokens: tk(totals.freeUnknownTokens) })) : null,
+                num(totals.freeUnknownCalls) > 0 ? h('div', { className: 'cw-free-note hint' }, t('ov.freeUnknownHint')) : null
+              ),
+              h('div', { className: 'cw-kv' }, freeModels.map(function (m) {
+                const saved = num(m.freeSaved)
+                const w = maxFreeSaved > 0 && saved > 0 ? Math.max(1, Math.round(saved / maxFreeSaved * 100)) : 0
+                return h('div', { key: m.key, className: 'cw-kv-row' },
+                  h('div', { className: 'cw-kv-name', title: m.key },
+                    h('div', { className: 'cw-free-name' },
+                      h('span', { className: 'cw-free-name-text' }, m.key),
+                      h(Badge, { tone: 'good' }, t('ov.freeBadge'))
+                    ),
+                    h('div', { className: 'cw-kv-sub', style: { marginLeft: 0 } },
+                      t('ov.freeItemMeta', { calls: fmtInt(m.freeCalls), tokens: tk(m.freeTokens), rate: fmtPct(m.cacheHitRate) })
+                    )
+                  ),
+                  h('div', { className: 'cw-kv-bar cw-free-bar' + (saved > 0 ? '' : ' empty') }, saved > 0 ? h('i', { style: { width: w + '%' } }) : null),
+                  h('div', { className: 'cw-kv-val' }, saved > 0
+                    ? t('ov.freeItemSaved', { amount: fmtMoney(saved) })
+                    : h('span', { className: 'cw-muted' }, t('ov.freeItemUnknown')))
+                )
+              })),
+              h('p', { className: 'cw-free-rule' }, t('ov.freeRule'))
+            )
         ),
 
         source.missing ? null : h('p', { className: 'cw-muted cw-small', style: { margin: 0 } },
@@ -454,6 +519,7 @@ window.__ModuleLoader__.load({
       return h('div', null,
         h('div', { className: 'cw-banner' },
           h('p', null, h('b', null, t('pricing.bold')), t('pricing.text')),
+          h('p', { className: 'cw-muted cw-small' }, t('pricing.freeByName')),
           h('p', { className: 'cw-muted cw-small' },
             t('pricing.configFile'), h('code', { className: 'cw-code' }, p.configPath || ''),
             p.configFound
@@ -656,7 +722,8 @@ window.__ModuleLoader__.load({
                         h('div', { style: { fontWeight: 500, overflowWrap: 'anywhere' } }, m.key),
                         h('div', { className: 'cw-sess-sub', style: { maxWidth: 'none', whiteSpace: 'normal' } },
                           t('detail.modelMeta', { miss: tk(num(m.inputTokens) + num(m.cacheWriteTokens)), cache: tk(m.cacheReadTokens), out: tk(m.outputTokens) }) +
-                          (num(m.unpricedCalls) > 0 ? t('detail.modelUnpriced', { n: fmtInt(m.unpricedCalls) }) : '')
+                          (num(m.unpricedCalls) > 0 ? t('detail.modelUnpriced', { n: fmtInt(m.unpricedCalls) }) : '') +
+                          (num(m.freeCalls) > 0 ? (num(m.freeSaved) > 0 ? t('detail.modelFree', { amount: fmtMoney(m.freeSaved) }) : t('detail.modelFreeUnknown')) : '')
                         )
                       ),
                       h('td', { className: 'num' }, fmtInt(m.modelCalls)),
