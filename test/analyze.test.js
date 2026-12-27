@@ -322,7 +322,7 @@ test('buildSuggestions：chat-habits 按数据填入调用数与输入输出比�
   const list = buildSuggestions({ sessions: [], models: [], tools: [], totals, configPath: '/tmp/cfg.json' })
   const chat = list.find((s) => s.kind === 'chat-habits')
   assert.ok(chat)
-  assert.equal(chat.title, '怎么和 agent 聊天、布置任务更省 token')
+  assert.equal(chat.title, '与 Agent 协作的上下文策略：把每一轮 Token 花在刀刃上')
   assert.match(chat.detail, /5 次模型调用/)
   assert.match(chat.detail, /其中 33\.3% 命中缓存/)
   assert.match(chat.detail, /输入约为输出的 30 倍/)
@@ -331,7 +331,7 @@ test('buildSuggestions：chat-habits 按数据填入调用数与输入输出比�
   // 英文环境走英文模板
   const en = buildSuggestions({ sessions: [], models: [], tools: [], totals, configPath: '/tmp/cfg.json', lang: 'en' })
   const enChat = en.find((s) => s.kind === 'chat-habits')
-  assert.equal(enChat.title, 'How to chat with your agent and assign tasks to save tokens')
+  assert.equal(enChat.title, 'Context strategy for agent collaboration: make every token count')
   assert.match(enChat.detail, /5 model calls/)
   assert.equal(enChat.tips.length, 7)
   // 没有任何模型调用（新用户 / 空数据）不出现这条建议

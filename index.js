@@ -7,6 +7,7 @@
  *   GET  /dsh-cost-workbench/api/i18n?lang=<code>                 某语言的界面文案与优化建议模板
  *   GET  /dsh-cost-workbench/api/settings                         读取设置（语言、自动刷新间隔、数据缓存时长）
  *   POST /dsh-cost-workbench/api/settings                         保存设置（JSON 请求体，可只传要改的字段）
+ *   POST /dsh-cost-workbench/api/free-models                      把某个模型手动加入免费列表（写入自定义单价文件）
  *   GET  /dsh-cost-workbench/api/health                           插件存活检查（不扫描）
  *
  * 不依赖 DSH 的私有服务，直接读取会话日志目录；只读，不写回任何会话。
@@ -15,7 +16,7 @@ import { createWorkbench } from './lib/workbench.js'
 import { DEFAULT_LANG, LANGUAGES, getMessages, normalizeLang } from './lib/i18n.js'
 
 const ROUTE_PREFIX = '/dsh-cost-workbench'
-const VERSION = '0.3.1' // 与 package.json 的 version 保持一致（test/index.test.js 会校验）
+const VERSION = '0.3.2' // 与 package.json 的 version 保持一致（test/index.test.js 会校验）
 const SESSION_ID_RE = /^[A-Za-z0-9._-]{1,180}$/
 const MAX_BODY_BYTES = 16 * 1024
 
@@ -76,7 +77,9 @@ async function handleRoute(workbench, req, res) {
   const pathname = routePath(url)
   const method = req.method || 'GET'
   const isSettings = pathname === '/api/settings'
-  if (isSettings ? !(method === 'GET' || method === 'POST') : method !== 'GET') {
+  const isFreeModels = pathname === '/api/free-models'
+  const allowed = isSettings ? (method === 'GET' || method === 'POST') : isFreeModels ? method === 'POST' : method === 'GET'
+  if (!allowed) {
     return sendJson(res, 405, { ok: false, error: 'method not allowed' })
   }
 
@@ -101,6 +104,22 @@ async function handleRoute(workbench, req, res) {
       if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return sendJson(res, 400, { ok: false, error: 'invalid settings' })
       const saved = workbench.saveSettings(patch)
       if (!saved.ok) return sendJson(res, 400, { ok: false, error: 'invalid settings', details: saved.errors })
+      return sendJson(res, 200, saved)
+    }
+    if (pathname === '/api/free-models') {
+      const raw = await readBody(req)
+      if (raw === null) return sendJson(res, 413, { ok: false, error: 'request body too large' })
+      let payload
+      try {
+        payload = JSON.parse(String(raw || '').replace(/^\uFEFF/, '') || '{}')
+      } catch {
+        return sendJson(res, 400, { ok: false, error: 'invalid JSON' })
+      }
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        return sendJson(res, 400, { ok: false, error: 'invalid request' })
+      }
+      const saved = workbench.addFreeModel(payload.key)
+      if (!saved.ok) return sendJson(res, 400, { ok: false, error: saved.error || 'invalid model key' })
       return sendJson(res, 200, saved)
     }
     if (pathname === '/api/overview') {
