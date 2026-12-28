@@ -162,7 +162,9 @@ dsh plugin --profile desktop add link:C:/Users/<you>/Documents/deepseek-harness/
 
 ### 方式三：离线安装包（tgz）
 
-在能访问本仓库的机器上，到本仓库目录打包：
+每个 [Release](https://github.com/maxmengchen/dsh-cost-workbench/releases) 的 Assets 里都附了对应版本的 `dsh-cost-workbench-<版本>.tgz` 和 `.sha256` 校验和，可以直接下载后按下面最后一条命令安装，不需要自己打包。
+
+想在本机自己打包时，在能访问本仓库的机器上到本仓库目录执行：
 
 ```bash
 npm pack
