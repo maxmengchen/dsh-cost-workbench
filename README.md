@@ -21,7 +21,7 @@
 
 <br />
 
-<a href="docs/screenshot-overview.png"><img src="docs/screenshot-overview.png" alt="Token 账本总览页：估算总费用、免费模型已省、最近 14 天每日费用柱状图与模型费用 Top" width="1000" /></a>
+<a href="docs/screenshot-overview.png"><img src="docs/screenshot-overview.png" alt="Token 账本总览页：估算总费用、免费模型已省、费用构成、每日费用柱状图与模型费用 Top" width="1000" /></a>
 
 <sub>总览页——截图使用虚构的演示数据，不含任何真实会话内容。费用是根据日志 token 用量估算的数值，不是账单。</sub>
 
@@ -68,13 +68,13 @@ dsh plugin --profile desktop add github:maxmengchen/dsh-cost-workbench
 
 ## 界面预览
 
-以下截图使用**虚构的演示数据**（编造的会话标题、工作区路径、会话 ID、模型调用与费用）在隔离环境中生成，不包含任何真实用户数据，仅用于展示界面（截图拍摄于 0.2.x 中文界面，0.3.0 起新增「设置」标签页与多语言，0.3.1 起总览新增「免费模型已省」与「免费模型」区块，0.3.2 起「模型费用 Top」可切换费用 / Token 视图、免费模型区块可手动添加模型，0.3.3 起免费模型区块也可切换费用 / Token 视图，0.3.4 起优化建议改为「分级方法 + 一键实施按钮」，0.3.5 起配置片段直接显示在卡片里并按模型填入内置参考价，见下文）。
+以下截图使用**虚构的演示数据**（编造的会话标题、工作区路径、会话 ID、模型调用与费用），在隔离环境中用 0.4.0 版本的插件生成（中文界面），不包含任何真实用户数据，仅用于展示界面。
 
 | 总览 | 会话列表 |
 | --- | --- |
-| ![总览](docs/screenshot-overview.png) | ![会话列表](docs/screenshot-sessions.png) |
+| ![Token 账本总览：估算总费用、免费模型已省、费用构成与模型费用 Top](docs/screenshot-overview.png) | ![会话列表：按费用从高到低排序，显示模型调用、缓存命中率与费用](docs/screenshot-sessions.png) |
 | 单会话明细 | 优化建议 |
-| ![单会话明细](docs/screenshot-session-detail.png) | ![优化建议](docs/screenshot-suggestions.png) |
+| ![单会话明细：该会话的费用构成、模型构成、工具归因与最贵的步骤](docs/screenshot-session-detail.png) | ![优化建议：按优先级分级，每条给出推荐与备选做法以及一键操作按钮](docs/screenshot-suggestions.png) |
 
 ## 功能
 
