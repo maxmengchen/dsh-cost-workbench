@@ -1,18 +1,70 @@
+<div align="center">
+
+<img src="icon.svg" alt="费用工作台图标" width="88" />
+
 # 费用工作台（dsh-cost-workbench）
 
-[![CI](https://github.com/maxmengchen/dsh-cost-workbench/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/maxmengchen/dsh-cost-workbench/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.15-339933?logo=node.js&logoColor=white)](#开发与测试)
+**只读本机会话日志，把每个会话的估算费用、工具归因和优化建议摆进一个工作台。**
 
-一个 DeepSeek Harness（DSH）插件：只读本机会话日志，把**所有会话的估算费用、每个会话的费用明细、工具 / 插件的费用归因和优化建议**摆在一个工作台页面里。
+一个 DeepSeek Harness（DSH）插件：估算所有会话的费用、拆解单会话明细、归因到工具 / 插件，<br />
+并用分级方法给出可一键实施的优化建议。全部计算都在本机完成，不联网、不改会话文件。
 
-> 费用是**根据日志里的 token 用量 × 单价表算出来的估算值**，不是账单；第三方渠道的实际扣费可能不同，详见下文“费用口径”。
+[![CI](https://img.shields.io/github/actions/workflow/status/maxmengchen/dsh-cost-workbench/ci.yml?branch=main&style=flat-square&label=CI&logo=githubactions&logoColor=white)](https://github.com/maxmengchen/dsh-cost-workbench/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/maxmengchen/dsh-cost-workbench?style=flat-square&label=release&color=1f6f5c)](https://github.com/maxmengchen/dsh-cost-workbench/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.15-339933?style=flat-square&logo=node.js&logoColor=white)](#开发与测试)
+[![UI languages](https://img.shields.io/badge/UI-10%20languages-6f5bd6?style=flat-square)](#功能)
 
+<br />
+
+<a href="#快速开始"><img alt="快速开始" src="https://img.shields.io/badge/%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B-1f6f5c?style=for-the-badge" height="40" /></a> <a href="https://github.com/maxmengchen/dsh-cost-workbench/releases"><img alt="更新日志" src="https://img.shields.io/badge/%E6%9B%B4%E6%96%B0%E6%97%A5%E5%BF%97-2f81f7?style=for-the-badge" height="40" /></a>
+
+<br />
+
+<a href="docs/screenshot-overview.png"><img src="docs/screenshot-overview.png" alt="费用工作台总览页：估算总费用、免费模型已省、最近 14 天每日费用柱状图与模型费用 Top" width="1000" /></a>
+
+<sub>总览页——截图使用虚构的演示数据，不含任何真实会话内容。费用是根据日志 token 用量估算的数值，不是账单。</sub>
+
+</div>
+
+> **费用是估算，不是账单**：按日志里的 token 用量 × 单价表算出，第三方渠道的实际扣费可能不同，详见[「费用口径与局限」](#费用口径与局限)。
+>
 > **English in short** — dsh-cost-workbench is a local-only DeepSeek Harness (DSH) plugin. It reads your own session logs, estimates every session's cost from a built-in DeepSeek price table (or your own `overrides`), attributes cost to tools, tracks free models and the money they save, and turns the numbers into ranked suggestions with one-click fixes. Nothing is uploaded and session files are never modified. The UI ships in 10 languages (简体中文, 繁體中文, English, 日本語, 한국어, Deutsch, Français, Español, Português, Русский). The full documentation below is in Chinese.
+
+## 这是什么
+
+DSH 把每次会话的模型调用、token 用量和工具调用记在本地日志里。费用工作台读取这些日志，按内置的 DeepSeek 参考价（或你自己的 `overrides`）估算每一步的费用，然后：
+
+- 在**总览**给出全盘估算费用、每日趋势、模型 Top 与免费模型已省；
+- 在**会话**逐条列出明细，下钻到最贵的步骤；
+- 在**工具与插件**把每一步的模型费用均摊到工具名上，看清钱花在了哪里；
+- 在**优化建议**按优先级列出问题，每条给出 2–4 个分级方法和一键按钮。
 
 ## 目录
 
-[界面预览](#界面预览) · [功能](#功能) · [安装与卸载](#安装与卸载) · [自定义单价](#自定义单价dshcost-workbenchjson) · [内置参考价](#内置参考价单位元--百万-token谷价-峰价) · [费用口径与局限](#费用口径与局限) · [优化建议规则](#优化建议规则) · [本机接口](#本机接口) · [隐私](#隐私) · [开发与测试](#开发与测试) · [已知限制](#已知限制)
+- [这是什么](#这是什么)：一句话说清它做什么
+- [快速开始](#快速开始)：一条命令安装
+- [界面预览](#界面预览)：四张界面截图（虚构演示数据）
+- [功能](#功能)：总览、会话、工具与插件、优化建议、设置五个标签页
+- [安装与卸载](#安装与卸载)：五种安装方式与卸载
+- [自定义单价](#自定义单价dshcost-workbenchjson)：`~/.dsh/cost-workbench.json` 与内置参考价
+- [费用口径与局限](#费用口径与局限)：费用怎么算、哪些不算
+- [优化建议规则](#优化建议规则)：10 类建议的触发条件、严重度与方法
+- [本机接口](#本机接口)：宿主注册的本机 HTTP 路由
+- [隐私](#隐私)：读什么、写什么
+- [开发与测试](#开发与测试)：没有第三方依赖，`npm test`
+- [已知限制](#已知限制)：估算边界与注意事项
+- [License](#license)：MIT
+
+## 快速开始
+
+先**完全退出 DSH 桌面版**（不是关窗口，是退出进程），然后在终端执行一条命令：
+
+```bash
+dsh plugin --profile desktop add github:maxmengchen/dsh-cost-workbench
+```
+
+重新打开 DSH 桌面版，左侧栏点「费用工作台」就能用。仓库是公开的、不需要登录，但本机要有 `git`；运行需要 Node.js ≥ 22.15（用到内置 zstd 解压）。本地目录、离线 tgz、离线脚本与手动安装见[安装与卸载](#安装与卸载)。
 
 ## 界面预览
 
@@ -26,21 +78,46 @@
 
 ## 功能
 
-左侧栏「费用工作台」打开后分五个标签页（总览、会话、工具与插件、优化建议、设置）：
+左侧栏「费用工作台」打开后分五个标签页：**总览**、**会话**、**工具与插件**、**优化建议**、**设置**。
 
-- **总览**：估算总费用、**免费模型已省**（按参考价估算这些免费调用原本要花的钱）、会话数、模型调用次数、缓存命中率、工具调用与归因费用、未定价 token 占比；费用构成（工具归因 / 对话生成）；最近 14 天每日费用柱状图；**模型费用 Top 8**（只列付费模型；卡片右上角可切换「费用 / Token」——Token 视图列出全部模型，含免费与未定价，按总 token 降序显示模型名、免费 / 未定价徽标、总 token 与占比、输入（含缓存）与缓存命中率、输出、调用次数与未定价次数）；最贵的会话 Top 5；**免费模型**区块（单独列出每个免费模型的调用次数、token、缓存命中与已省金额；没有参考价的免费模型标注「参考价未知」，对应调用次数和 token 单独提示、不计入已省金额；区块右上同样可切换「费用 / Token」——Token 视图按免费调用的 token 降序显示各免费模型的 token 数与占全部免费调用 token 的比例、调用次数与缓存命中；旁边是**「添加免费模型」**按钮，可从用过的付费模型里点选或手动输入 `渠道/模型` 加入免费列表）。
-- **会话**：全部会话列表，可按费用、最近更新、模型调用、Token 总数、工具调用排序，支持搜索标题 / 会话 ID / 工作区。点任意一行进入**单会话明细**：
-  - 该会话的费用、调用次数、缓存命中率、工具调用、Token 合计；
-  - 费用构成；
-  - 模型构成（每个模型 / 渠道的调用次数、Token、费用、未定价次数；免费模型另外标注「免费，省 ¥x」或「免费（参考价未知）」）；
-  - 工具 / 插件费用归因（调用次数、出错次数、归因费用）；
-  - 最贵的 30 个步骤（轮次、步骤、模型、token 拆分、涉及工具、单步费用）；
-  - 直接关联本会话的优化提示。
-- **工具与插件**：所有工具 / 插件按归因费用排序，展示调用次数、出错次数与失败率、平均耗时、涉及会话数、归因费用与占比；支持搜索。`mcp__` 开头的名称标为 MCP，其余标为“工具 / 插件”。
-- **优化建议**：按优先级（高 → 中 → 低 → 提示）再按涉及金额排序。每条建议都附带 2–4 个「可以这样做」的方法，按 **推荐 / 备选 / 进阶** 排序，每个方法写明具体做法，并配一个一键按钮：**设为免费**（把建议涉及的模型直接写入 `cost-workbench.json` 的 `overrides` 为 `"free"` 并立即重算）、**复制话术或配置片段**（一键复制到剪贴板，再粘贴到输入框或配置文件；「按实际单价写入配置」的片段会直接显示在卡片里，其中 DeepSeek Flash / Pro 已按内置参考价填好 `[谷价, 峰价]`，其它未定价模型给示例数字，改成实际单价即可）、**打开会话**（跳转到对应会话）；`low-cache` 的「换渠道」方法只给步骤、没有按钮。只要有模型调用记录，还会附带一条「上下文效率」类（`chat-habits`）的通用建议「与 Agent 协作的上下文策略：把每一轮 Token 花在刀刃上」：先用你的数据说明模型调用次数、输入 / 输出比例与缓存命中，再给出 4 个方法（推荐：用任务模板开场；备选：一个会话只做一件事、纠偏一次给全；进阶：大任务分段 + 重复活写脚本），其中 3 个话术模板可一键复制。
-- **设置**：界面语言、自动刷新间隔、数据缓存时长三项，点「保存设置」立即生效并写入本机；「恢复默认」一键回到“跟随 DSH / 30 秒 / 30 秒”。
+### 总览
 
-其他行为：
+给出估算总费用、**免费模型已省**（按参考价估算这些免费调用原本要花的钱）、会话数、模型调用次数、缓存命中率、工具调用与归因费用、未定价 token 占比；费用构成（工具归因 / 对话生成）；最近 14 天每日费用柱状图。
+
+- **模型费用 Top 8**：只列付费模型；卡片右上角可切换「费用 / Token」——Token 视图列出全部模型（含免费与未定价），按总 token 降序显示模型名、免费 / 未定价徽标、总 token 与占比、输入（含缓存）与缓存命中率、输出、调用次数与未定价次数。
+- **最贵的会话 Top 5**。
+- **免费模型**：单独列出每个免费模型的调用次数、token、缓存命中与已省金额；没有参考价的免费模型标注「参考价未知」，对应调用次数和 token 单独提示、不计入已省金额。区块右上同样可切换「费用 / Token」——Token 视图按免费调用的 token 降序显示各免费模型的 token 数与占全部免费调用 token 的比例、调用次数与缓存命中；旁边的**「添加免费模型」**按钮可从用过的付费模型里点选，或手动输入 `渠道/模型` 加入免费列表。
+
+### 会话
+
+全部会话列表，可按费用、最近更新、模型调用、Token 总数、工具调用排序，支持搜索标题 / 会话 ID / 工作区。点任意一行进入**单会话明细**：
+
+- 该会话的费用、调用次数、缓存命中率、工具调用、Token 合计；
+- 费用构成；
+- 模型构成（每个模型 / 渠道的调用次数、Token、费用、未定价次数；免费模型另外标注「免费，省 ¥x」或「免费（参考价未知）」）；
+- 工具 / 插件费用归因（调用次数、出错次数、归因费用）；
+- 最贵的 30 个步骤（轮次、步骤、模型、token 拆分、涉及工具、单步费用）；
+- 直接关联本会话的优化提示。
+
+### 工具与插件
+
+所有工具 / 插件按归因费用排序，展示调用次数、出错次数与失败率、平均耗时、涉及会话数、归因费用与占比；支持搜索。`mcp__` 开头的名称标为 MCP，其余标为“工具 / 插件”。
+
+### 优化建议
+
+按优先级（高 → 中 → 低 → 提示）再按涉及金额排序。每条建议都附带 2–4 个「可以这样做」的方法，按 **推荐 / 备选 / 进阶** 排序，每个方法写明具体做法，并配一个一键按钮：
+
+- **设为免费**：把建议涉及的模型直接写入 `cost-workbench.json` 的 `overrides` 为 `"free"` 并立即重算；
+- **复制话术或配置片段**：一键复制到剪贴板，再粘贴到输入框或配置文件；「按实际单价写入配置」的片段会直接显示在卡片里，其中 DeepSeek Flash / Pro 已按内置参考价填好 `[谷价, 峰价]`，其它未定价模型给示例数字，改成实际单价即可；
+- **打开会话**：跳转到对应会话。
+
+`low-cache` 的「换渠道」方法只给步骤、没有按钮。只要有模型调用记录，还会附带一条「上下文效率」类（`chat-habits`）的通用建议「与 Agent 协作的上下文策略：把每一轮 Token 花在刀刃上」：先用你的数据说明模型调用次数、输入 / 输出比例与缓存命中，再给出 4 个方法（推荐：用任务模板开场；备选：一个会话只做一件事、纠偏一次给全；进阶：大任务分段 + 重复活写脚本），其中 3 个话术模板可一键复制。
+
+### 设置
+
+界面语言、自动刷新间隔、数据缓存时长三项，点「保存设置」立即生效并写入本机；「恢复默认」一键回到“跟随 DSH / 30 秒 / 30 秒”。
+
+### 其他行为
 
 - **多语言**：界面支持 10 种语言——简体中文（zh-CN）、繁體中文（zh-TW）、English、日本語、한국어、Deutsch、Français、Español、Português、Русский。可在「设置」里切换，工作台内的标题、标签、文案与优化建议会立即换成所选语言；默认“跟随 DSH”按浏览器 / 系统语言自动匹配（如 `zh-TW` / `zh-Hant` → 繁體中文，`en-US` → English），匹配不到时回落到简体中文。
 - **自动刷新与缓存**：自动刷新间隔可选 关闭 / 10 秒 / 15 秒 / 30 秒 / 1、2、5、10 分钟（默认 30 秒），数据缓存时长可选 不缓存 / 10 秒 / 30 秒 / 1、2、5 分钟（默认 30 秒）。自动刷新只在页面可见时静默拉取数据，并同步更新已打开的单会话明细；缓存有效期内重复请求直接复用上次结果，点「重新扫描」不受缓存限制，强制重新扫描有变化的会话并重算。
@@ -317,3 +394,9 @@ npm test          # node --test test/*.test.js
 - 在「设置」里切换语言后，工作台内的标题、标签、文案与优化建议立即更新；宿主左侧栏的入口名由宿主在渲染侧栏时取一次，要等宿主下次重新渲染侧栏才会更新（与 DSH 内置面板的做法一致）。插件在 DSH 插件管理列表里的名称与简介仍只有简体中文 / English 两种。
 - 免费判定是按模型名的启发式（独立 free 词元），不是渠道的真实资费：名字里没有 free 的免费模型、或名字带 free 的收费模型，用 `overrides` 指定。免费模型的“已省金额”是按参考价估算，没有参考价时只计数不估算。
 - 升级 / 修改插件文件后需要**完全退出并重开 DSH 宿主**：服务端代码与文案字典在宿主启动时加载并缓存，只刷新页面可能出现新界面配旧数据的错位（例如界面直接显示 `ov.freeTop` 这类文案 key）。
+
+## License
+
+[MIT](LICENSE)
+
+Copyright (c) 2026 dsh-cost-workbench contributors
