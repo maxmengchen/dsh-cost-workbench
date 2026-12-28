@@ -1,7 +1,7 @@
 {
   "name": "dsh-cost-workbench",
-  "version": "0.3.6",
-  "description": "费用工作台 — 查看 DSH 所有会话的估算费用、单会话明细、工具/插件费用归因与优化建议 / Cost workbench for DeepSeek Harness: per-session cost, tool attribution and optimization tips from local session logs.",
+  "version": "0.4.0",
+  "description": "Token 账本 — 查看 DSH 所有会话的估算费用、单会话明细、工具/插件费用归因与优化建议 / Token Ledger for DeepSeek Harness: per-session cost, tool attribution and optimization tips from local session logs.",
   "type": "module",
   "icon": "icon.svg",
   "exports": {

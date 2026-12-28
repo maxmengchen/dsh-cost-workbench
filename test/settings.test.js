@@ -452,21 +452,21 @@ test('/api/i18n：按语言返回字典，别名归一化，未知语言回落�
   assert.equal(zh.json.defaultLang, 'zh-CN')
   assert.equal(zh.json.languages.length, 10)
   assert.deepEqual(zh.json.languages.map((l) => l.code), ['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'de', 'fr', 'es', 'pt', 'ru'])
-  assert.equal(zh.json.messages['app.nav'], '费用工作台')
+  assert.equal(zh.json.messages['app.nav'], 'Token 账本')
   assert.equal(Object.keys(zh.json.messages).length, 363)
 
   const cases = [
-    ['en', 'en', 'Cost Workbench'],
-    ['en-US', 'en', 'Cost Workbench'],
-    ['zh-Hant', 'zh-TW', '費用工作台'],
-    ['ja-JP', 'ja', 'コストワークベンチ'],
-    ['ko', 'ko', '비용 워크벤치'],
-    ['de-DE', 'de', 'Kosten-Workbench'],
-    ['fr', 'fr', 'Workbench des coûts'],
-    ['es-419', 'es', 'Workbench de costes'],
-    ['pt-BR', 'pt', 'Workbench de custos'],
-    ['ru-RU', 'ru', 'Мастерская расходов'],
-    ['xx-YY', 'zh-CN', '费用工作台'],
+    ['en', 'en', 'Token Ledger'],
+    ['en-US', 'en', 'Token Ledger'],
+    ['zh-Hant', 'zh-TW', 'Token 帳本'],
+    ['ja-JP', 'ja', 'トークン帳簿'],
+    ['ko', 'ko', '토큰 장부'],
+    ['de-DE', 'de', 'Token Ledger'],
+    ['fr', 'fr', 'Token Ledger'],
+    ['es-419', 'es', 'Token Ledger'],
+    ['pt-BR', 'pt', 'Token Ledger'],
+    ['ru-RU', 'ru', 'Token Ledger'],
+    ['xx-YY', 'zh-CN', 'Token 账本'],
   ]
   for (const [q, lang, nav] of cases) {
     const r = await request(handler, '/dsh-cost-workbench/api/i18n?lang=' + encodeURIComponent(q))

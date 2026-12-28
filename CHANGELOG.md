@@ -1,5 +1,14 @@
 # 更新日志
 
+## 0.4.0（2026-12-28）
+
+插件更名为 **Token 账本**（英文：Token Ledger），功能与计费逻辑无变化：
+
+- **新显示名**：中文简体「Token 账本」、繁體「Token 帳本」、英文「Token Ledger」、日文「トークン帳簿」、韩文「토큰 장부」；德、法、西、葡、俄 5 种语言直接沿用品牌名「Token Ledger」。插件内所有提到自身名称的文案（侧栏入口、分区 aria 标签、加载失败页标题、设置页说明、第三方参考价提示）均已同步。
+- **DSH 侧栏入口与插件列表**：宿主侧栏（`app.nav` / `NAV_NAMES`）与插件管理列表里的名称（`locale/zh.json`、`locale/en.json` 的 `meta.title`）改为新名。升级或修改后需要**完全退出并重开 DSH 桌面版**，左侧栏才会显示新名。
+- **文档与元数据**：README 标题、图标 alt、总览截图 alt 与正文中的产品名；`package.json` 的 `description`；`index.js`、`client.js`、`lib/client-styles.js` 头部注释。
+- **保持不变**：包名与仓库名 `dsh-cost-workbench`、插件 id 与技术标识符、配置文件 `~/.dsh/cost-workbench.json`、接口路由 `/dsh-cost-workbench/api/*`、界面布局与功能均未改动。
+
 ## 0.3.6（2026-12-27）
 
 仓库与文档优化，插件功能无变化：

@@ -103,12 +103,12 @@ test('normalizeLang / isSupportedLang：常见语言标签归一化与别名', (
 test('getMessages / readOwnMessages：按语言取字典并缓存', () => {
   clearLocaleCache()
   const en = getMessages('en')
-  assert.equal(en['app.nav'], 'Cost Workbench')
+  assert.equal(en['app.nav'], 'Token Ledger')
   assert.equal(getMessages('en-US'), en, '同一语言的不同标签应共享缓存')
   assert.equal(getMessages('en')['app.nav'], en['app.nav'])
-  assert.equal(getMessages('de')['app.nav'], 'Kosten-Workbench')
-  assert.equal(getMessages('ru')['app.nav'], 'Мастерская расходов')
-  assert.equal(getMessages('unknown-lang')['app.nav'], '费用工作台')
+  assert.equal(getMessages('de')['app.nav'], 'Token Ledger')
+  assert.equal(getMessages('ru')['app.nav'], 'Token Ledger')
+  assert.equal(getMessages('unknown-lang')['app.nav'], 'Token 账本')
   assert.equal(getMessages('fr')['set.save'], readOwnMessages('fr')['set.save'])
   assert.equal(Object.keys(readOwnMessages('pt')).length, 363)
   // 同一语言重复读取返回同一个缓存对象；清空缓存后重新读取得到同样的内容
@@ -116,7 +116,7 @@ test('getMessages / readOwnMessages：按语言取字典并缓存', () => {
   assert.equal(getMessages('ja'), ja)
   clearLocaleCache()
   assert.notEqual(getMessages('ja'), ja)
-  assert.equal(getMessages('ja')['app.nav'], 'コストワークベンチ')
+  assert.equal(getMessages('ja')['app.nav'], 'トークン帳簿')
 })
 
 test('format：插值、缺参保留、空值处理', () => {
@@ -147,7 +147,7 @@ test('createTranslator：绑定语言、插值、缺键回落键名', () => {
   assert.equal(ru.lang, 'ru')
   assert.equal(ru('set.saved'), readLocale('ru')['set.saved'])
   assert.equal(createTranslator('xx')['app.nav'], undefined, '未知语言回落到 zh-CN 翻译函数')
-  assert.equal(createTranslator('xx')('app.nav'), '费用工作台')
+  assert.equal(createTranslator('xx')('app.nav'), 'Token 账本')
   // 所有语言的翻译函数对同一组参数都能完整插值，不残留 {...}
   for (const code of LANG_CODES) {
     const t = createTranslator(code)

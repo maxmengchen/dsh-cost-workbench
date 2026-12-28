@@ -1,6 +1,6 @@
 /* global window, fetch, document, navigator */
 /**
- * 费用工作台（dsh-cost-workbench）客户端：侧栏入口 + 主面板。
+ * Token 账本（dsh-cost-workbench）客户端：侧栏入口 + 主面板。
  * 通过 window.__ModuleLoader__.load 注册，不依赖构建步骤；所有界面用 React.createElement 生成。
  * 数据来自同源宿主路由 /dsh-cost-workbench/api/*；界面文案来自 /dsh-cost-workbench/api/i18n?lang=<code>。
  */
@@ -13,7 +13,7 @@ window.__ModuleLoader__.load({
 
     const NS = 'dsh-cost-workbench'
     const API = '/dsh-cost-workbench'
-    const VERSION = '0.3.6'
+    const VERSION = '0.4.0'
 
     // 支持的语言（与 lib/i18n.js 的 LANGUAGES 保持一致）与各语言下侧栏入口的名称（与字典里的 app.nav 一致）。
     const LANGS = [
@@ -29,8 +29,8 @@ window.__ModuleLoader__.load({
       { code: 'ru', native: 'Русский' },
     ]
     const NAV_NAMES = {
-      'zh-CN': '费用工作台', 'zh-TW': '費用工作台', en: 'Cost Workbench', ja: 'コストワークベンチ', ko: '비용 워크벤치',
-      de: 'Kosten-Workbench', fr: 'Workbench des coûts', es: 'Workbench de costes', pt: 'Workbench de custos', ru: 'Мастерская расходов',
+      'zh-CN': 'Token 账本', 'zh-TW': 'Token 帳本', en: 'Token Ledger', ja: 'トークン帳簿', ko: '토큰 장부',
+      de: 'Token Ledger', fr: 'Token Ledger', es: 'Token Ledger', pt: 'Token Ledger', ru: 'Token Ledger',
     }
 
     // ---------- 国际化运行时 ----------
@@ -68,7 +68,7 @@ window.__ModuleLoader__.load({
 
     // 字典还没加载出来时（首屏加载态）先用到的简体中文文案，避免闪现原始键名。
     const BOOT_TEXT = {
-      'app.nav': '费用工作台',
+      'app.nav': 'Token 账本',
       'sub.loading': '正在读取本机会话日志',
       'loading.scan': '正在扫描本机会话日志…',
       'loading.scanHint': '首次扫描全部会话需要几秒，之后只增量解析有变化的会话',

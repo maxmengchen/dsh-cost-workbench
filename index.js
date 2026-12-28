@@ -1,5 +1,5 @@
 /**
- * 费用工作台（dsh-cost-workbench）宿主入口。
+ * Token 账本（dsh-cost-workbench）宿主入口。
  *
  * 提供只读的本机 HTTP 接口（仅回环地址可访问），供同源客户端页面读取：
  *   GET  /dsh-cost-workbench/api/overview[?refresh=1][&lang=en]   全部会话的汇总、模型/工具/每日分布、会话列表、优化建议
@@ -16,7 +16,7 @@ import { createWorkbench } from './lib/workbench.js'
 import { DEFAULT_LANG, LANGUAGES, getMessages, normalizeLang } from './lib/i18n.js'
 
 const ROUTE_PREFIX = '/dsh-cost-workbench'
-const VERSION = '0.3.6' // 与 package.json 的 version 保持一致（test/index.test.js 会校验）
+const VERSION = '0.4.0' // 与 package.json 的 version 保持一致（test/index.test.js 会校验）
 const SESSION_ID_RE = /^[A-Za-z0-9._-]{1,180}$/
 const MAX_BODY_BYTES = 16 * 1024
 

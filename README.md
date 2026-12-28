@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="icon.svg" alt="费用工作台图标" width="88" />
+<img src="icon.svg" alt="Token 账本图标" width="88" />
 
-# 费用工作台（dsh-cost-workbench）
+# Token 账本（dsh-cost-workbench）
 
-**只读本机会话日志，把每个会话的估算费用、工具归因和优化建议摆进一个工作台。**
+**只读本机会话日志，把每个会话的估算费用、工具归因和优化建议摆进一本账本。**
 
 一个 DeepSeek Harness（DSH）插件：估算所有会话的费用、拆解单会话明细、归因到工具 / 插件，<br />
 并用分级方法给出可一键实施的优化建议。全部计算都在本机完成，不联网、不改会话文件。
@@ -21,7 +21,7 @@
 
 <br />
 
-<a href="docs/screenshot-overview.png"><img src="docs/screenshot-overview.png" alt="费用工作台总览页：估算总费用、免费模型已省、最近 14 天每日费用柱状图与模型费用 Top" width="1000" /></a>
+<a href="docs/screenshot-overview.png"><img src="docs/screenshot-overview.png" alt="Token 账本总览页：估算总费用、免费模型已省、最近 14 天每日费用柱状图与模型费用 Top" width="1000" /></a>
 
 <sub>总览页——截图使用虚构的演示数据，不含任何真实会话内容。费用是根据日志 token 用量估算的数值，不是账单。</sub>
 
@@ -33,7 +33,7 @@
 
 ## 这是什么
 
-DSH 把每次会话的模型调用、token 用量和工具调用记在本地日志里。费用工作台读取这些日志，按内置的 DeepSeek 参考价（或你自己的 `overrides`）估算每一步的费用，然后：
+DSH 把每次会话的模型调用、token 用量和工具调用记在本地日志里。Token 账本读取这些日志，按内置的 DeepSeek 参考价（或你自己的 `overrides`）估算每一步的费用，然后：
 
 - 在**总览**给出全盘估算费用、每日趋势、模型 Top 与免费模型已省；
 - 在**会话**逐条列出明细，下钻到最贵的步骤；
@@ -64,7 +64,7 @@ DSH 把每次会话的模型调用、token 用量和工具调用记在本地日�
 dsh plugin --profile desktop add github:maxmengchen/dsh-cost-workbench
 ```
 
-重新打开 DSH 桌面版，左侧栏点「费用工作台」就能用。仓库是公开的、不需要登录，但本机要有 `git`；运行需要 Node.js ≥ 22.15（用到内置 zstd 解压）。本地目录、离线 tgz、离线脚本与手动安装见[安装与卸载](#安装与卸载)。
+重新打开 DSH 桌面版，左侧栏点「Token 账本」就能用。仓库是公开的、不需要登录，但本机要有 `git`；运行需要 Node.js ≥ 22.15（用到内置 zstd 解压）。本地目录、离线 tgz、离线脚本与手动安装见[安装与卸载](#安装与卸载)。
 
 ## 界面预览
 
@@ -78,7 +78,7 @@ dsh plugin --profile desktop add github:maxmengchen/dsh-cost-workbench
 
 ## 功能
 
-左侧栏「费用工作台」打开后分五个标签页：**总览**、**会话**、**工具与插件**、**优化建议**、**设置**。
+左侧栏「Token 账本」打开后分五个标签页：**总览**、**会话**、**工具与插件**、**优化建议**、**设置**。
 
 ### 总览
 
@@ -168,13 +168,13 @@ dsh plugin --profile desktop add link:C:/Users/<you>/Documents/deepseek-harness/
 
 ```bash
 npm pack
-# 生成 dsh-cost-workbench-0.3.6.tgz（版本号以 npm pack 的输出为准）
+# 生成 dsh-cost-workbench-0.4.0.tgz（版本号以 npm pack 的输出为准）
 ```
 
 把 tgz 拷到目标机器，然后：
 
 ```bash
-dsh plugin --profile desktop add file:C:/path/to/dsh-cost-workbench-0.3.6.tgz
+dsh plugin --profile desktop add file:C:/path/to/dsh-cost-workbench-0.4.0.tgz
 ```
 
 - 装完后不依赖本仓库目录，删掉 tgz 也没关系；升级时重新打包再 `add file:…` 覆盖即可。
